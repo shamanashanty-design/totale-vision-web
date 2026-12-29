@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Traducteur</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:14px;background:#0b1020;color:#eef1fb;font-family:sans-serif}select,textarea,input,button{width:100%;padding:12px;margin:5px 0;border:0;border-radius:10px;font-size:1rem}textarea{min-height:110px}button{background:#182246;color:#fff;font-weight:700}.r{display:flex;gap:6px}.g{background:#1d4ed8}.m{background:#16a34a}#out{background:#fff;color:#000;border-radius:10px;padding:12px;min-height:80px;font-size:1.2rem;white-space:pre-wrap}a{color:#3dd6a3}h2{font-size:1rem;color:#3dd6a3}button:active,button.tap{background:#f59e0b!important;color:#000;transform:scale(.97)}#learn button{text-align:left}</style></head><body>
+<a href="outils.html">← Retour</a><h1>🌐 Traducteur</h1>
+<div id="s" style="position:sticky;top:0;background:#16a34a;padding:8px;border-radius:8px">Prêt.</div><select id="a"></select><button onclick="swap()">⇅ Inverser les langues</button><select id="b"></select>
+<textarea id="t" placeholder="Écrivez ou collez le texte"></textarea>
+<div class="r"><button onclick="paste()">Coller</button><button onclick="t.value='';show('');st('Effacé.')">Effacer</button></div>
+<button id="tb" class="g" onclick="traduire()">Traduire</button><label><input type="checkbox" id="lu" checked style="width:auto"> Lire automatiquement à haute voix</label><div id="out"></div><button id="gg" class="g" style="display:none" onclick="google('translate')">➜ Continuer avec Google Traduction (traduction et voix)</button>
+<div class="r"><button onclick="speak()">🔊 Écouter</button><button onclick="copy()">Copier</button><button onclick="share()">Partager</button></div>
+<button id="app" class="m" style="display:none" onclick="appli()">🔊 Ouvrir avec le moteur vocal de l’application</button><button onclick="ajouter()">➕ Ajouter à mon carnet de phrases</button>
+<label><input type="checkbox" id="lent" style="width:auto" onchange="window.Moteur&&Moteur.vitesse(this.checked)"> 🐢 Voix lente</label>
+<button id="rec" onclick="enregistrer()">⏺️ Enregistrer la prononciation d’une personne</button>
+<h2>📚 Apprendre la langue choisie</h2><div class="r"><button onclick="lecon()">Leçons</button><button onclick="quiz()">Quiz</button></div><div class="r"><button onclick="repete()">🎯 Répéter après moi</button><button onclick="jour()">📅 Phrase du jour</button></div><div id="learn"></div>
+<h2 id="voix">🎙️ Voix et conversation</h2>
+<div class="r"><button class="m" onclick="listen(false)">🎙️ Moi</button><button class="m" onclick="listen(true)">🎙️ L’autre personne</button></div>
+<h2>Toutes les langues, sans limite pratique (Google Traduction)</h2>
+<button class="g" onclick="google('translate')">Ouvrir mon texte (voix incluse)</button>
+<div class="r"><button onclick="google('images')">📷 Photo</button><button onclick="google('docs')">📄 Document</button></div>
+<input id="site" placeholder="Adresse d’un site web"><button onclick="web()">Traduire ce site</button>
+<p><small>Voix de secours : eSpeak NG (logiciel libre GPL-3).</small></p><h2>Historique</h2><div id="h"></div><button onclick="localStorage.removeItem('trad');hist();st('Historique effacé.')">Effacer l’historique</button>
+<script>
+var $=function(i){return document.getElementById(i)},a=$('a'),b=$('b'),t=$('t'),out=$('out');
+var codes='en es de it pt ar zh-CN zh-TW ru ja ko hi bn ur fa tr nl pl uk ro el he sv no da fi cs sk hu bg sr hr sl lt lv et ca eu gl ga cy is mt sq mk bs be ka hy az kk uz ky tg tk mn ne si ta te ml kn mr gu pa or as th lo km my vi id ms tl jv su haw mi sm to fj sw ha yo ig zu xh af st tn sn ny rw rn lg so am ti om mg wo ff bm dyu bci ee ak tw ln kg ts ss ve nso ay qu gn ht la eo yi lb co fy gd br oc ps ku sd ug tt'.split(' ');
+var names;try{names=new Intl.DisplayNames(['fr'],{type:'language'})}catch(e){}
+var fixe={'fr-FR':'français de France','fr-CA':'français du Québec','fr-BE':'français de Belgique','fr-CH':'français de Suisse','fr-CI':'français de Côte d’Ivoire','fr-SN':'français du Sénégal','fr-CM':'français du Cameroun',yo:'yorouba (yoruba)',sw:'swahili',ha:'haoussa',ln:'lingala (Congo)',dyu:'dioula',bci:'baoulé',wo:'wolof (Sénégal)',bm:'bambara (Mali)'};
+'x-nouchi:nouchi,x-bete:bété,x-senoufo:sénoufo,x-yacouba:yacouba (dan),x-agni:agni,x-attie:attié,x-gouro:gouro,x-guere:guéré (wè),x-abron:abron,x-abbey:abbey,x-adioukrou:adioukrou,x-ebrie:ébrié,x-abidji:abidji,x-avikam:avikam,x-alladian:alladian,x-aizi:aïzi,x-nzima:n’zima,x-aboure:abouré,x-mbatto:m’batto,x-krobou:krobou,x-dida:dida,x-godie:godié,x-neyo:néyo,x-kroumen:kroumen,x-bakwe:bakwé,x-wane:wané,x-niaboua:niaboua,x-koulango:koulango,x-lobi:lobi,x-mahou:mahou,x-koyaka:koyaka,x-gagou:gagou,x-wan:wan,x-mona:mona,x-toura:toura,x-nafana:nafana,x-degha:dégha,x-birifor:birifor'.split(',').forEach(function(x){var p=x.split(':');fixe[p[0]]=p[1]});
+var locales=['dyu','bci'];
+var francais=['fr-FR','fr-CI','fr-CA','fr-BE','fr-CH','fr-SN','fr-CM'],ivoire=['dyu','bci'].concat(Object.keys(fixe).filter(function(k){return k[0]=='x'})),afrique=['wo','bm','yo','sw','ha','ln','ff','ee','ak','tw','ig','zu','xh','am','so','om','ti','rw','rn','lg','kg','sg','mg','ny','sn','st','tn','af'];
+function nom(c){return fixe[c]||(names&&names.of(c))||c}
+function base(c){return c.indexOf('zh')==0?c:c.split('-')[0]}
+function group(sel,label,list){var g=document.createElement('optgroup');g.label=label;list.forEach(function(c){g.appendChild(new Option(nom(c),c))});sel.appendChild(g)}
+a.add(new Option('Détecter la langue','auto'));
+var tri=codes.filter(function(c){return afrique.indexOf(c)<0&&ivoire.indexOf(c)<0}).sort(function(x,y){return nom(x).localeCompare(nom(y))});
+[a,b].forEach(function(sel){group(sel,'Les français',francais);group(sel,'🇨🇮 Côte d’Ivoire',ivoire);group(sel,'🌍 Autres langues africaines',afrique);group(sel,'Toutes les langues',tri)});
+a.value='fr-FR';b.value='en';
+try{a.value=localStorage.getItem('ta')||a.value;b.value=localStorage.getItem('tb')||b.value}catch(e){}
+if(!a.value)a.value='fr-FR';if(!b.value)b.value='en';
+function carnet(){try{return JSON.parse(localStorage.getItem('carnet'))||{}}catch(e){return{}}}
+function cle(){return base(a.value)+'>'+b.value+'>'+t.value.trim().toLowerCase()}
+function ajouter(){if(!t.value.trim()){st('Écrivez d’abord la phrase.');return}var x=prompt('Traduction en '+nom(b.value)+' (donnée par une personne qui parle la langue)');if(!x)return;var c=carnet();c[cle()]=x;localStorage.setItem('carnet',JSON.stringify(c));show(x);st('✅ Ajouté à votre carnet.')}
+function appli(){location.href='intent://ouvrir#Intent;scheme=shamantrad;package=com.shamanchooz.totalevision;end'}
+if(!window.Moteur&&/Android/i.test(navigator.userAgent||''))$('app').style.display='block';
+function st(m){$('s').textContent=m}
+function show(m,g){out.textContent=m;$('gg').style.display=g?'block':'none'}
+function net(){if(navigator.onLine)return true;st('❌ Pas de connexion Internet : activez les données ou le Wi-Fi.');return false}
+function keep(){try{localStorage.setItem('ta',a.value);localStorage.setItem('tb',b.value)}catch(e){}}
+a.onchange=b.onchange=function(){keep();speechSynthesis&&speechSynthesis.cancel();show('');st(nom(b.value)+' choisi.');if(t.value.trim())traduire()};
+function swap(){if(a.value=='auto'){st('Choisissez d’abord la langue de départ.');return}var x=a.value;a.value=b.value;b.value=x;if(out.textContent&&$('gg').style.display=='none')t.value=out.textContent;a.onchange()}
+function google(op){if(!net())return;if((a.value+b.value).indexOf('x-')>=0){st('Google ne propose pas cette langue : utilisez le carnet.');return}st('Ouverture de Google Traduction…');location.href='https://translate.google.com/?sl='+base(a.value)+'&tl='+base(b.value)+'&op='+op+(op=='translate'?'&text='+encodeURIComponent(t.value):'')}
+function web(){var u=$('site').value.trim();if(!u){st('Écrivez l’adresse du site.');return}if(net())location.href='https://translate.google.com/translate?sl=auto&tl='+b.value+'&u='+encodeURIComponent(/^https?:/.test(u)?u:'https://'+u)}
+function parts(s){var r=[],c='';s.split(/(\s+)/).forEach(function(w){if(encodeURIComponent(c+w).length>450&&c){r.push(c);c=''}c+=w});if(c.trim())r.push(c);return r}
+function other(m){show(m,true);st('➜ Touchez le bouton bleu Google Traduction.')}
+var job=0;
+function traduire(then){var s=t.value.trim(),id=++job;if(!s){st('Écrivez d’abord un texte.');return}
+if(sons()[cle()]&&!carnet()[cle()]){speak();return}
+var k=carnet()[cle()];if(k){show(k);st('✅ Trouvé dans votre carnet.');if($('lu').checked)speak();return}
+if((a.value+b.value).indexOf('x-')>=0&&base(a.value)!=base(b.value)){show('');st('Aucun traducteur gratuit pour cette langue. Demandez à un locuteur, puis « Ajouter à mon carnet ».');return}
+if(!net()){show('');return}
+if(locales.indexOf(a.value)>=0||locales.indexOf(b.value)>=0)return other('Le '+nom(locales.indexOf(b.value)>=0?b.value:a.value)+' se traduit avec Google Traduction.');
+if(base(a.value)==base(b.value)){show(s);st('Même langue : lecture avec l’accent choisi.');if($('lu').checked||then===true)speak();return}
+show('…');$('tb').style.background='#f59e0b';st('Traduction en '+nom(b.value)+'…');var pair=(a.value=='auto'?'autodetect':base(a.value))+'|'+base(b.value),res=[],p=parts(s);
+(function next(i){if(id!==job)return;if(i==p.length){var r=res.join(' ');$('tb').style.background='#16a34a';show(r);st('✅ Traduit en '+nom(b.value)+'.');add(s,r);if(then===true||$('lu').checked)speak();return}
+fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p[i])+'&langpair='+encodeURIComponent(pair)).then(function(r){return r.json()}).then(function(d){if(id!==job)return;if(+d.responseStatus!==200||d.quotaFinished)return other('Limite gratuite du jour atteinte, ou langue non prise en charge ici.');var x=document.createElement('textarea');x.innerHTML=d.responseData.translatedText;res.push(x.value);next(i+1)}).catch(function(){if(id===job)other('Le service de traduction ne répond pas.')})})(0)}
+function result(){var x=out.textContent;if(!x||x=='…'||$('gg').style.display!='none'){st('Traduisez d’abord un texte.');return null}return x}
+var voices=[];function lv(){voices=speechSynthesis.getVoices()}if(window.speechSynthesis){lv();speechSynthesis.onvoiceschanged=lv}
+var sons=function(){try{return JSON.parse(localStorage.getItem('sons'))||{}}catch(e){return{}}},mr;
+function enregistrer(){if(mr){mr.stop();return}if(!t.value.trim()){st('Écrivez d’abord la phrase.');return}var k=cle();navigator.mediaDevices.getUserMedia({audio:true}).then(function(f){var p=[];mr=new MediaRecorder(f);mr.ondataavailable=function(e){p.push(e.data)};mr.onstop=function(){f.getTracks().forEach(function(x){x.stop()});mr=null;$('rec').textContent='⏺️ Enregistrer la prononciation d’une personne';var l=new FileReader();l.onload=function(){var o=sons();o[k]=l.result;try{localStorage.setItem('sons',JSON.stringify(o));st('✅ Prononciation enregistrée.')}catch(e){st('Mémoire pleine.')}};l.readAsDataURL(new Blob(p,{type:p[0].type}))};mr.start();$('rec').textContent='⏹️ Arrêter';st('🎙️ Faites parler la personne…')}).catch(function(){st('Micro refusé. Ouvrez la page dans Chrome.')})}
+var moteurE;
+function robot(x,lang){st('Voix de secours…');moteurE=moteurE||import('./tts/espeak-ng.js').then(function(m){return m.default});moteurE.then(function(f){return f({arguments:['-w','o.wav','-s',$('lent').checked?'110':'150','-v',lang,x]})}).then(function(e){var w=e.FS.readFile('o.wav');return new Audio(URL.createObjectURL(new Blob([w],{type:'audio/wav'}))).play()}).then(function(){st('🔊 Voix de secours (robot).')}).catch(function(){st('Aucune voix gratuite pour '+nom(b.value)+' : enregistrez la prononciation d’une personne.')})}
+function secours(){var x=result();if(x)robot(x,base(b.value))}
+function speak(){var s0=sons()[cle()];if(s0){new Audio(s0).play();st('🔊 Voix enregistrée.');return}var x=result();if(!x)return;var tag=b.value;if(tag.indexOf('x-')==0){tag='fr-FR';st('Lecture approximative avec une voix française.')}
+if(window.Moteur){Moteur.parler(x,regions[tag]||tag);return}if(!window.speechSynthesis){secours();return}lv();var p=tag.split('-')[0],v=voices.filter(function(v){return v.lang.toLowerCase().split(/[-_]/)[0]==p}).sort(function(v){return v.lang.replace('_','-')==tag?-1:1})[0];
+if(voices.length&&!v){secours();return}
+var u=new SpeechSynthesisUtterance(x);u.lang=v?v.lang:tag;if(v)u.voice=v;u.rate=$('lent').checked?.6:.95;u.onstart=function(){st('🔊 Lecture en '+nom(b.value))};speechSynthesis.cancel();speechSynthesis.speak(u)}
+var regions={fr:'fr-FR',en:'en-US',es:'es-ES',ar:'ar-SA',sw:'sw-KE',ha:'ha-NG',yo:'yo-NG',ln:'ln-CD',pt:'pt-PT'},rec;
+var attente;
+function entendu(x){if(!attente)return;a.value=attente[0];b.value=attente[1];keep();t.value=x;traduire(true)}
+function listen(autre){if(a.value=='auto')a.value='fr-FR';var from=autre?b.value:a.value,to=autre?a.value:b.value;
+if(from.indexOf('x-')==0||locales.indexOf(from)>=0){st('Pas de micro pour '+nom(from)+'. Écrivez le texte.');return}if(!net())return;attente=[from,to];
+if(window.Moteur){Moteur.ecouter(regions[from]||from);return}
+var R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){st('Ouvrez cette page dans Google Chrome pour parler.');return}
+if(rec)rec.abort();rec=new R();rec.lang=regions[from]||from;st('🎙️ Parlez en '+nom(from)+'…');
+rec.onresult=function(e){entendu(e.results[0][0].transcript)};
+rec.onerror=function(e){st(e.error=='not-allowed'?'Autorisez le micro dans Chrome.':'Voix non comprise ou langue non disponible. Réessayez.')};rec.start()}
+function paste(){if(!navigator.clipboard||!navigator.clipboard.readText){st('Faites un appui long puis Coller.');return}navigator.clipboard.readText().then(function(x){t.value=x;st('Texte collé.')}).catch(function(){st('Faites un appui long puis Coller.')})}
+function copy(){var x=result();if(x&&window.Moteur){Moteur.copier(x);return}if(x)navigator.clipboard.writeText(x).then(function(){st('✅ Copié.')}).catch(function(){st('Appui long sur le texte pour copier.')})}
+function share(){var x=result();if(!x)return;st('Partage…');if(window.Moteur){Moteur.partager(x);return}if(navigator.share)navigator.share({text:x}).catch(function(){st('Partage annulé.')});else location.href='https://wa.me/?text='+encodeURIComponent(x)}
+function load(){try{return JSON.parse(localStorage.getItem('trad'))||[]}catch(e){return[]}}
+function add(s,r){var l=load();l.unshift([s,r]);localStorage.setItem('trad',JSON.stringify(l.slice(0,20)));hist()}
+function hist(){$('h').innerHTML='';load().forEach(function(x){var k=document.createElement('button');k.textContent=x[0].slice(0,40)+' → '+x[1].slice(0,40);k.onclick=function(){t.value=x[0];show(x[1]);scrollTo(0,0)};$('h').appendChild(k)})}
+hist();
+var tm;t.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){if(t.value.trim().length>2)traduire()},1800)};
+document.addEventListener&&document.addEventListener('click',function(e){var k=e.target.closest&&e.target.closest('button');if(!k)return;if(k.id=='tb')clearTimeout(tm);k.classList.add('tap');setTimeout(function(){k.classList.remove('tap')},500)});
+var L={'👋 Salutations':'Bonjour|Bonsoir|Comment allez-vous ?|Je vais bien, merci|Au revoir|S’il vous plaît|Merci beaucoup|Excusez-moi','🛒 Marché':'Combien ça coûte ?|C’est trop cher|Faites-moi un bon prix|Je voudrais du riz|Avez-vous la monnaie ?','🚕 Transport':'Où est la gare ?|Je vais au marché|Arrêtez ici|À gauche|À droite','🏥 Santé':'J’ai mal à la tête|Je suis malade|Où est l’hôpital ?|J’ai besoin d’un médecin','🆘 Urgence':'Aidez-moi|Appelez la police|J’ai perdu mon téléphone|Au feu','👨‍👩‍👧 Famille':'Voici ma mère|Voici mon père|Combien d’enfants avez-vous ?','🔢 Nombres':'Un, deux, trois, quatre, cinq|Six, sept, huit, neuf, dix|Cent|Mille'};
+function item(txt,f){var k=document.createElement('button');k.textContent=txt;k.onclick=f;$('learn').appendChild(k)}
+function phrase(p){if(base(a.value)!='fr')a.value='fr-FR';t.value=p;traduire(true);scrollTo(0,0)}
+function toutes(){return Object.keys(L).join&&Object.keys(L).map(function(k){return L[k]}).join('|').split('|')}
+function lecon(){$('learn').innerHTML='';Object.keys(L).forEach(function(c){item(c,function(){$('learn').innerHTML='';L[c].split('|').forEach(function(p){item(p,function(){phrase(p)})})})})}
+function quiz(){var h=load();$('learn').innerHTML='';if(!h.length){st('Faites d’abord quelques traductions.');return}var q=h[Math.floor(Math.random()*h.length)];item('Comment dit-on : '+q[0]+' ?',function(){});item('Voir et écouter la réponse',function(){t.value=q[0];show(q[1]);speak()});item('Question suivante',quiz)}
+function jour(){var p=toutes();phrase(p[Math.floor(Date.now()/864e5)%p.length])}
+function repete(){var x=result();if(!x)return;var R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){st('Ouvrez cette page dans Chrome pour vous exercer.');return}var rc=new R();rc.lang=regions[b.value]||b.value;st('🎯 Répétez : '+x);rc.onresult=function(e){var n=function(v){return v.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean)};var m=n(x),d=n(e.results[0][0].transcript),ok=m.filter(function(w){return d.indexOf(w)>=0}).length;st('Score : '+Math.round(100*ok/(m.length||1))+' %')};rc.onerror=function(){st('Non compris, ou langue non reconnue.')};rc.start()}
+</script><script src="cours.js"></script></body></html>

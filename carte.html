@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carte plein écran</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>*{box-sizing:border-box}html,body,#map{margin:0;height:100%;font-family:sans-serif}button{border:0;border-radius:14px;background:#111a35ee;color:#fff;font-weight:700;font-size:15px;padding:12px 14px}
+.ui{position:fixed;z-index:1000}#info{top:10px;left:10px;right:76px;background:#111a35ee;color:#fff;border-radius:14px;padding:10px;font-size:14px}
+#side{top:10px;right:10px;display:flex;flex-direction:column;gap:8px}#side button{width:56px;height:52px;font-size:20px;padding:0}
+#bottom{left:0;right:0;bottom:20px}.row{display:flex;gap:6px;overflow-x:auto;padding:4px 8px}.row button{flex:0 0 auto;white-space:nowrap}.on{background:#16a34a}
+#tabs button{background:#1d4ed8ee}#sheet{left:8px;right:8px;bottom:140px;max-height:50%;overflow:auto;display:none;background:#0b1020f5;border-radius:16px;padding:8px}#sheet button{display:block;width:100%;margin:5px 0;text-align:left}</style></head><body>
+<div id="map"></div><div id="info" class="ui">Touchez la carte pour lire les coordonnées GPS.</div>
+<div id="side" class="ui"></div><div id="sheet" class="ui"></div>
+<div id="bottom" class="ui"><div class="row" id="layers"></div><div class="row" id="tabs"></div></div>
+<script>
+var map=L.map('map',{zoomControl:false}).setView([5.345,-4.024],13);L.control.scale({imperial:false}).addTo(map);
+var E='https://server.arcgisonline.com/ArcGIS/rest/services/';
+function tile(u,a){return L.tileLayer(u,{maxZoom:19,attribution:a})}
+function esri(n){return tile(E+n+'/MapServer/tile/{z}/{y}/{x}','© Esri')}
+var layers={'🗺️ Plan':tile('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'),'🛰️ Satellite':esri('World_Imagery'),
+'🧭 Hybride':L.layerGroup([esri('World_Imagery'),esri('Reference/World_Transportation'),esri('Reference/World_Boundaries_and_Places')]),
+'⛰️ Relief':tile('https://a.tile.opentopomap.org/{z}/{x}/{y}.png','© OpenTopoMap'),'🌙 Nuit':tile('https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png','© OpenStreetMap, © CARTO')};
+var cur,point,me,marker,mode='',pts=[],shape=L.layerGroup().addTo(map),watch;
+var $=function(i){return document.getElementById(i)};
+function info(t){$('info').textContent=t}
+function btn(box,label,fn){var b=document.createElement('button');b.textContent=label;b.onclick=function(){fn(b)};$(box).appendChild(b);return b}
+function setLayer(n,b){if(cur)map.removeLayer(cur);cur=layers[n].addTo(map);[].forEach.call($('layers').children,function(x){x.className=x===b?'on':''})}
+function c(){var p=point||map.getCenter();return p.lat.toFixed(6)+','+p.lng.toFixed(6)}
+function go(u){location.href=u}
+function put(ll,label){point=L.latLng(ll);if(marker)map.removeLayer(marker);marker=L.marker(point,{icon:L.divIcon({className:'',html:'<span style="font-size:34px">📡</span>',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);info(label||('📍 '+c()))}
+function locate(then){navigator.geolocation.getCurrentPosition(function(p){var ll=[p.coords.latitude,p.coords.longitude];if(me)map.removeLayer(me);me=L.circleMarker(ll,{radius:8,color:'#fff',fillColor:'#2563eb',fillOpacity:1}).addTo(map);map.setView(ll,17);info('Ma position (précision '+Math.round(p.coords.accuracy)+' m)');if(then)then(L.latLng(ll))},function(){info('Activez la localisation.')},{enableHighAccuracy:true})}
+function dist(a){for(var d=0,i=1;i<a.length;i++)d+=a[i-1].distanceTo(a[i]);return d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km'}
+function area(a){var R=6378137,s=0,r=Math.PI/180;a.forEach(function(p,i){var q=a[(i+1)%a.length];s+=(q.lng-p.lng)*r*(2+Math.sin(p.lat*r)+Math.sin(q.lat*r))});return Math.round(Math.abs(s*R*R/2))+' m²'}
+function start(m){stop();mode=m;info('Touchez les points sur la carte.')}
+function stop(){mode='';pts=[];shape.clearLayers();if(watch){navigator.geolocation.clearWatch(watch);watch=null}}
+map.on('click',function(e){$('sheet').style.display='none';if(!mode||mode=='track'){put(e.latlng);return}pts.push(e.latlng);shape.clearLayers();L.circleMarker(e.latlng,{radius:4}).addTo(shape);(mode=='area'?L.polygon(pts):L.polyline(pts)).addTo(shape);info(mode=='area'?'Surface : '+area(pts):'Distance : '+dist(pts))});
+function track(){start('track');info('Trajet : en attente du GPS…');var line=L.polyline([],{color:'#22c55e',weight:5}).addTo(shape),t=Date.now();watch=navigator.geolocation.watchPosition(function(p){if(p.coords.accuracy>40)return;var ll=L.latLng(p.coords.latitude,p.coords.longitude);pts.push(ll);line.addLatLng(ll);map.panTo(ll);info('Trajet '+dist(pts)+' · '+Math.round((p.coords.speed||0)*3.6)+' km/h · '+Math.round((Date.now()-t)/60000)+' min')},null,{enableHighAccuracy:true})}
+function search(){var q=prompt('Ville, lieu ou adresse (monde entier)');if(!q)return;fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(d){if(!d[0]){info('Lieu introuvable.');return}var ll=[+d[0].lat,+d[0].lon];map.setView(ll,16);put(ll,d[0].display_name)}).catch(function(){info('Pas de connexion.')})}
+function address(){var p=point||map.getCenter();fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.lat+'&lon='+p.lng).then(function(r){return r.json()}).then(function(d){info(d.display_name||'Adresse inconnue.')}).catch(function(){info('Pas de connexion.')})}
+function weather(){var p=point||map.getCenter();fetch('https://api.open-meteo.com/v1/forecast?current=temperature_2m,precipitation,wind_speed_10m&latitude='+p.lat+'&longitude='+p.lng).then(function(r){return r.json()}).then(function(d){var w=d.current;info('🌤️ '+w.temperature_2m+' °C · pluie '+w.precipitation+' mm · vent '+w.wind_speed_10m+' km/h')}).catch(function(){info('Météo indisponible.')})}
+function share(t){if(navigator.share)navigator.share({text:t}).catch(function(){});else go('https://wa.me/?text='+encodeURIComponent(t))}
+function places(){try{return JSON.parse(localStorage.getItem('places'))||[]}catch(e){return[]}}
+function store(a){localStorage.setItem('places',JSON.stringify(a))}
+function save(name){var n=name||prompt('Nom du lieu');if(!n)return;store(places().filter(function(x){return x.n!==n}).concat({n:n,c:c()}));info('Enregistré : '+n)}
+function route(dest,m){go('https://www.google.com/maps/dir/?api=1&travelmode='+m+'&destination='+dest)}
+function saved(n){var x=places().filter(function(y){return y.n===n})[0];if(x)route(x.c,'driving');else info('Enregistrez d’abord « '+n+' ».')}
+function list(){var s=$('sheet');s.innerHTML='';if(!places().length)info('Aucun lieu enregistré.');places().forEach(function(x){btn('sheet','📌 '+x.n,function(){var ll=x.c.split(',').map(Number);map.setView(ll,17);put(ll,x.n)});btn('sheet','🗑️ Supprimer '+x.n,function(){store(places().filter(function(y){return y.n!==x.n}));list()})});s.style.display='block'}
+function near(q){var p=point||map.getCenter();go('https://www.google.com/maps/search/'+encodeURIComponent(q)+'/@'+p.lat+','+p.lng+',16z')}
+var menus={'📍 Autour':['Restaurants ouverts','Magasins ouverts','Pharmacies ouvertes','Hôpital','Police','Banque','Distributeur','Station service','Marché','École','Hôtel','Garage','Lieu de culte','Arrêt de bus'].map(function(q){return[q,function(){near(q)}]}),
+'🚗 Aller':[['En voiture',function(){route(c(),'driving')}],['À pied',function(){route(c(),'walking')}],['En transport',function(){route(c(),'transit')}],['À moto',function(){route(c(),'two-wheeler')}],['Rentrer à la maison',function(){saved('Maison')}],['Aller au travail',function(){saved('Travail')}]],
+'📤 Partager':[['Ma position',function(){locate(function(p){share('Je suis ici : https://maps.google.com/?q='+p.lat+','+p.lng)})}],['Le point choisi',function(){share('Rendez-vous ici : https://maps.google.com/?q='+c())}],['Copier les coordonnées',function(){navigator.clipboard.writeText(c()).then(function(){info('Copié : '+c())})}]],
+'⭐ Mes lieux':[['Enregistrer ce point',function(){save()}],['Définir : Maison',function(){save('Maison')}],['Définir : Travail',function(){save('Travail')}],['Ma voiture est ici',function(){locate(function(p){point=p;save('Ma voiture')})}],['Voir mes lieux',list]],
+'🧰 Outils':[['Chercher un lieu',search],['Adresse de ce point',address],['Météo ici',weather],['Mesurer une distance',function(){start('line')}],['Mesurer une surface',function(){start('area')}],['Suivre mon trajet',track],['Effacer la mesure',function(){stop();info('Effacé.')}],['Plein écran',function(){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}]]};
+function withMe(f){navigator.geolocation.getCurrentPosition(function(p){f(L.latLng(p.coords.latitude,p.coords.longitude),p.coords)},function(){info('Activez la localisation.')},{enableHighAccuracy:true})}
+function target(){return point||map.getCenter()}
+function bearing(a,b){var r=Math.PI/180,y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r);var d=(Math.atan2(y,x)/r+360)%360;return Math.round(d)+'° ('+['Nord','Nord-Est','Est','Sud-Est','Sud','Sud-Ouest','Ouest','Nord-Ouest'][Math.round(d/45)%8]+')'}
+function between(){withMe(function(a){var b=target();info('De moi au point : '+dist([a,b])+' à vol d’oiseau, direction '+bearing(a,b))})}
+function ring(){var m=parseFloat(prompt('Rayon du cercle en mètres','500'));if(m>0){stop();var z=L.circle(target(),{radius:m}).addTo(shape);map.fitBounds(z.getBounds());info('Rayon de '+m+' m')}}
+function sun(){var p=target();fetch('https://api.open-meteo.com/v1/forecast?daily=sunrise,sunset&timezone=auto&latitude='+p.lat+'&longitude='+p.lng).then(function(r){return r.json()}).then(function(d){info('🌅 Lever '+d.daily.sunrise[0].slice(11)+' · 🌇 Coucher '+d.daily.sunset[0].slice(11))}).catch(function(){info('Pas de connexion.')})}
+function rain(){var p=target();fetch('https://api.open-meteo.com/v1/forecast?daily=precipitation_probability_max&timezone=auto&latitude='+p.lat+'&longitude='+p.lng).then(function(r){return r.json()}).then(function(d){var x=d.daily.precipitation_probability_max;info('☔ Risque de pluie : aujourd’hui '+x[0]+' %, demain '+x[1]+' %')}).catch(function(){info('Pas de connexion.')})}
+function sos(){withMe(function(a){share('URGENCE, j’ai besoin d’aide. Ma position : https://maps.google.com/?q='+a.lat+','+a.lng)})}
+function awake(){if(lock){lock.release();lock=null;info('Écran : réglage normal.');return}if(!navigator.wakeLock){info('Non disponible sur ce téléphone.');return}navigator.wakeLock.request('screen').then(function(l){lock=l;info('L’écran reste allumé.')})}
+menus['🆘 Urgence']=[['Envoyer un SOS avec ma position',sos],['Police 110',function(){go('tel:110')}],['Pompiers 180',function(){go('tel:180')}],['SAMU 185',function(){go('tel:185')}],['Hôpital le plus proche',function(){near('Hôpital')}],['Appeler l’agence',function(){go('tel:0748935686')}]];
+menus['🛍️ Services']=[['Commander Yango',function(){go('https://play.google.com/store/apps/details?id=com.yandex.yango')}],['Livraison de repas',function(){near('livraison de repas')}],['Supermarché',function(){near('supermarché')}],['Boulangerie',function(){near('boulangerie')}],['Coiffeur',function(){near('salon de coiffure')}],['Plombier',function(){near('plombier')}],['Électricien',function(){near('électricien')}],['Réparateur téléphone',function(){near('réparation téléphone')}],['Lavage auto',function(){near('lavage auto')}]];
+menus['🌤️ Météo']=[['Météo maintenant',weather],['Risque de pluie',rain],['Lever et coucher du soleil',sun]];
+menus['🚗 Aller'].push(['Avec Waze',function(){go('https://waze.com/ul?navigate=yes&ll='+c())}],['Distance et direction depuis moi',between]);
+menus['🧰 Outils'].push(['Tracer un cercle (rayon)',ring]);
+menus['⚙️ Réglages']=[['Chercher un lieu',search],['Garder l’écran allumé',awake],['Effacer les mesures',function(){stop();info('Effacé.')}],['Effacer le point',function(){if(marker)map.removeLayer(marker);point=null;info('Point effacé.')}]];
+Object.keys(layers).forEach(function(n){btn('layers',n,function(b){setLayer(n,b)})});
+btn('layers','🌍 3D',function(){var p=map.getCenter();go('https://earth.google.com/web/@'+p.lat+','+p.lng+',100a,800d,35y,0h,60t,0r')});
+btn('layers','🚶 Vue de rue',function(){go('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+c())});
+Object.keys(menus).filter(function(n){return n!='⚙️ Réglages'}).forEach(function(n){btn('tabs',n,function(){var s=$('sheet'),open=s.style.display=='block'&&s.getAttribute('data-n')==n;s.innerHTML='';s.setAttribute('data-n',n);menus[n].forEach(function(m){btn('sheet',m[0],function(){s.style.display='none';m[1]()})});s.style.display=open?'none':'block'})});
+var follow=null,lock=null;
+function live(b){if(follow){navigator.geolocation.clearWatch(follow);follow=null;b.className='';info('Suivi en direct arrêté.');return}b.className='on';follow=navigator.geolocation.watchPosition(function(p){var ll=[p.coords.latitude,p.coords.longitude];if(me)map.removeLayer(me);me=L.circleMarker(ll,{radius:8,color:'#fff',fillColor:'#2563eb',fillOpacity:1}).addTo(map);map.panTo(ll);info('En direct · '+Math.round((p.coords.speed||0)*3.6)+' km/h · précision '+Math.round(p.coords.accuracy)+' m')},function(){info('Activez la localisation.')},{enableHighAccuracy:true})}
+function sheet(title){var s=$('sheet'),open=s.style.display=='block'&&s.getAttribute('data-n')==title;s.innerHTML='';s.setAttribute('data-n',title);menus[title].forEach(function(m){btn('sheet',m[0],function(){s.style.display='none';m[1]()})});s.style.display=open?'none':'block'}
+[['✕',function(){go('outils.html')}],['+',function(){map.zoomIn()}],['−',function(){map.zoomOut()}],['🎯',function(){locate(put)}],['🔵',live],['📏',function(){start('line')}],['⚙️',function(){sheet('⚙️ Réglages')}]].forEach(function(x){btn('side',x[0],x[1])});
+var i=1;setLayer(Object.keys(layers)[i],$('layers').children[i]);if(!/code=/.test(location.search))locate();
+</script><script>var CFG={
+  apiKey: "AIzaSyAlk8erCtha79JYeTDZuvlPC5mD7tHcHSk",
+  authDomain: "total-vision-27a49.firebaseapp.com",
+  // ⚠️ À VÉRIFIER : adresse exacte de ta Realtime Database.
+  // Va dans la console Firebase → "Realtime Database" → l'adresse s'affiche en haut
+  // de la page (ex: https://total-vision-27a49-default-rtdb.europe-west1.firebasedatabase.app
+  // ou https://total-vision-27a49-default-rtdb.firebaseio.com selon la région choisie).
+  // Remplace la ligne ci-dessous par cette adresse exacte si elle diffère.
+  databaseURL: "https://total-vision-27a49-default-rtdb.firebaseio.com",
+  projectId: "total-vision-27a49",
+  messagingSenderId: "453229316352",
+  appId: "1:453229316352:web:0ad239efe658db42f6cbe5"
+};</script><script src="suivi.js"></script><script src="guide.js"></script></body></html>

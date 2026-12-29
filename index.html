@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Totale Vision — Rechercher mon téléphone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  :root{--bg:#0b1020;--panel:#121a33;--panel2:#182246;--text:#eef1fb;--muted:#9aa4c7;--accent:#3dd6a3;--accent2:#5b8cff;--danger:#ff5a6e;--warn:#ffb84d;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Roboto,sans-serif;min-height:100vh;}
+  .screen{display:none;padding:20px 16px 40px;max-width:520px;margin:0 auto;}
+  .screen.active{display:block;}
+  h1{font-size:1.25rem;margin:4px 0 4px;}
+  .sub{color:var(--muted);font-size:.9rem;margin:0 0 18px;}
+  .card{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:12px;}
+  button{font:inherit;border:none;border-radius:12px;padding:14px 16px;font-weight:600;cursor:pointer;width:100%;margin-top:8px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#06121a;}
+  button.secondary{background:var(--panel2);color:var(--text);}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(128,140,200,.3);background:var(--panel2);color:var(--text);font-size:1.2rem;letter-spacing:3px;text-align:center;text-transform:uppercase;}
+  .msg{color:var(--muted);font-size:.85rem;margin-top:6px;}
+  #statusBanner{font-weight:700;text-align:center;border-radius:12px;padding:10px;margin-bottom:10px;}
+  #map{height:260px;border-radius:14px;margin-bottom:12px;}
+  .row{display:flex;align-items:center;gap:12px;margin:8px 0;}
+  .dist{font-size:1.8rem;font-weight:700;}
+  .arrow{width:50px;height:50px;transition:transform .2s;}
+  .info-line{color:var(--muted);font-size:.85rem;margin:2px 0;}
+  .me{width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:middle;}
+  .me.full{position:fixed;inset:0;width:100%;height:100%;border-radius:0;object-fit:contain;background:#000;z-index:9999;}
+  #map.full{position:fixed;inset:0;height:auto;z-index:900;margin:0;border-radius:0;}
+  .fs{position:relative;z-index:1000;} a{color:#3dd6a3;text-decoration:none;}
+  *{box-sizing:border-box;}
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b1020"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+
+<div id="screenCode" class="screen active">
+  <h1><img src="photo.jpg" class="me" onclick="this.classList.toggle('full')" alt="Photo"> SHAMAN CHOOZ TOTALE VISION 2 📍</h1>
+  <p class="sub">Pas besoin d'installer l'application. Entre ton code secret pour lancer la recherche.</p>
+  <div class="card">
+    <input id="codeInput" maxlength="6" placeholder="TON CODE">
+    <button onclick="startLocating()">Localiser</button>
+    <div id="codeMsg" class="msg"></div>
+  </div>
+  <div class="card">
+    <a href="totale-vision.apk" download><button>⬇️ Installer l'application Android</button></a>
+    <button class="secondary" onclick="shareSite()">📤 Partager</button>
+    <a href="outils.html"><button>🧰 Utilisations supplémentaires</button></a>
+    <img src="qr.png" alt="Code QR" style="display:block;width:220px;margin:14px auto;border-radius:8px" onclick="shareSite()"><p class="msg" style="word-break:break-all;text-align:center">https://shamanashanty-design.github.io/totale-vision-web/installer.html</p><div><a href="tel:0748935686">📞 07 48 93 56 86</a></div><div><a href="tel:0749970918">📞 07 49 97 09 18</a></div><div><a href="tel:0574533636">📞 05 74 53 36 36</a></div><div><a href="tel:0173773939">📞 01 73 77 39 39</a></div>
+  </div>
+</div>
+
+<div id="screenRadar" class="screen">
+  <div id="statusBanner">—</div>
+  <div id="map"></div>
+
+  <div class="card">
+    <div class="row">
+      <svg class="arrow" id="needleSvg" viewBox="0 0 100 100">
+        <polygon points="50,10 65,60 50,48 35,60" fill="#3dd6a3"/>
+      </svg>
+      <div>
+        <div class="dist" id="distVal">—</div>
+        <div class="info-line" id="bearingVal"></div>
+      </div>
+    </div>
+    <div class="info-line" id="addressVal"></div>
+    <div class="info-line" id="freshVal"></div>
+    <div class="info-line" id="deviceStatusVal"></div>
+  </div>
+
+  <div class="card">
+    <button onclick="document.getElementById('map').classList.toggle('full');setTimeout(()=>map.invalidateSize(),200)" class="fs">⛶ Carte plein écran</button>
+    <button onclick="speakPosition()">🔊 Voix : où est le téléphone ?</button>
+    <button class="secondary" onclick="ringOnly()">🔔 Faire sonner (page rouge et voix)</button>
+    <button class="secondary" onclick="simAlert()">📩 Alerte changement de puce</button>
+    <button class="secondary" onclick="simStop()">⛔ Arrêter les SMS d'alerte</button>
+    <a href="https://www.google.com/android/find" target="_blank"><button class="secondary">Localiser avec Google</button></a>
+    <button onclick="openDirections()">🧭 Itinéraire dans Google Maps</button>
+    <button class="secondary" onclick="ringAlarm()">🔒 Verrouiller + alarme</button>
+    <button class="secondary" onclick="sharePosition()">📤 Partager cette position</button>
+    <div id="ringMsg" class="msg"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ⚠️ Remplace ces valeurs par celles de TON projet Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyAlk8erCtha79JYeTDZuvlPC5mD7tHcHSk",
+  authDomain: "total-vision-27a49.firebaseapp.com",
+  // ⚠️ À VÉRIFIER : adresse exacte de ta Realtime Database.
+  // Va dans la console Firebase → "Realtime Database" → l'adresse s'affiche en haut
+  // de la page (ex: https://total-vision-27a49-default-rtdb.europe-west1.firebasedatabase.app
+  // ou https://total-vision-27a49-default-rtdb.firebaseio.com selon la région choisie).
+  // Remplace la ligne ci-dessous par cette adresse exacte si elle diffère.
+  databaseURL: "https://total-vision-27a49-default-rtdb.firebaseio.com",
+  projectId: "total-vision-27a49",
+  messagingSenderId: "453229316352",
+  appId: "1:453229316352:web:0ad239efe658db42f6cbe5"
+};
+firebase.initializeApp(firebaseConfig);
+
+let locatingCode = null, locateTimer = null;
+let map = null, targetMarker = null, accCircle = null, historyLine = null, myMarker = null;
+let targetPos = null, myPos = null, lastAddress = null, currentHeading = 0;
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+async function ensureSignedIn(){
+  if (firebase.auth().currentUser) return;
+  await firebase.auth().signInAnonymously();
+}
+
+function initMap(){
+  map = L.map('map');
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', maxZoom: 19
+  }).addTo(map);
+  map.setView([5.33, -4.03], 13); // vue par défaut (Abidjan), recentrée dès la 1ère position reçue
+}
+
+async function startLocating(){
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  const msg = document.getElementById('codeMsg');
+  if (code.length < 4){ msg.textContent = 'Entre ton code complet.'; return; }
+  msg.textContent = 'Connexion…';
+  try{
+    await ensureSignedIn();
+    const snap = await firebase.database().ref('devices/'+code).get();
+    if (!snap.exists()){ msg.textContent = "Aucun téléphone trouvé avec ce code."; return; }
+  }catch(e){ msg.textContent = "Erreur de connexion. Vérifie ta connexion internet."; return; }
+  locatingCode = code;
+  go('screenRadar');
+  if (!map) initMap();
+  setTimeout(()=>map.invalidateSize(), 200);
+  listenTarget();
+  listenHistory();
+  watchMyPosition();
+  watchCompass();
+}
+
+function listenTarget(){
+  firebase.database().ref('devices/'+locatingCode).on('value', snap=>{
+    if (!snap.exists()) return;
+    const d = snap.val();
+    if (d.lat == null) return;
+    targetPos = {lat:d.lat, lng:d.lng, acc:d.acc};
+    updateStatusBanner(d.ts);
+    updateDeviceStatus(d.battery, d.charging, d.provider);
+    updateFreshness(d.ts);
+    drawTargetOnMap();
+    updateDistanceAndArrow();
+    lookupAddress(d.lat, d.lng);
+  });
+}
+
+function listenHistory(){
+  firebase.database().ref('devices/'+locatingCode+'/history').limitToLast(40).on('value', snap=>{
+    const pts = [];
+    snap.forEach(child=>{ const v=child.val(); if(v.lat && v.lng) pts.push([v.lat, v.lng]); });
+    if (pts.length>=2 && map){
+      if (historyLine) map.removeLayer(historyLine);
+      historyLine = L.polyline(pts, {color:'#5b8cff', weight:4, opacity:.8}).addTo(map);
+    }
+  });
+}
+
+function updateStatusBanner(ts){
+  const ageMin = Math.round((Date.now()-ts)/60000);
+  const el = document.getElementById('statusBanner');
+  if (ageMin < 2){ el.textContent='🟢 EN DIRECT'; el.style.background='rgba(61,214,163,.15)'; el.style.color='#3dd6a3'; }
+  else if (ageMin < 15){ el.textContent='🟠 Position récente (il y a '+ageMin+' min)'; el.style.background='rgba(255,184,77,.15)'; el.style.color='#ffb84d'; }
+  else { el.textContent='🔴 Dernière position connue — le téléphone semble éteint ou hors-ligne'; el.style.background='rgba(255,90,110,.15)'; el.style.color='#ff5a6e'; }
+}
+
+function updateDeviceStatus(battery, charging, network){
+  const parts = [];
+  if (battery!=null) parts.push('Batterie : '+battery+'%'+(charging?' (en charge)':'')+(battery<15?' ⚠️ faible':''));
+  if (network) parts.push('Connexion : '+network);
+  document.getElementById('deviceStatusVal').textContent = parts.join(' · ');
+}
+
+function updateFreshness(ts){
+  const ageMin = Math.round((Date.now()-ts)/60000);
+  document.getElementById('freshVal').textContent = ageMin<1 ? 'Mise à jour à l’instant' : 'Dernière mise à jour il y a '+ageMin+' min';
+}
+
+async function lookupAddress(lat,lng){
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+    const data = await r.json();
+    lastAddress = data.display_name || null;
+    document.getElementById('addressVal').textContent = lastAddress || 'Adresse non disponible';
+  }catch(e){
+    document.getElementById('addressVal').textContent = 'Adresse non disponible (réseau faible)';
+  }
+}
+
+function drawTargetOnMap(){
+  if (!map || !targetPos) return;
+  const latlng = [targetPos.lat, targetPos.lng];
+  if (!targetMarker){
+    targetMarker = L.marker(latlng).addTo(map).bindPopup('Téléphone recherché');
+    map.setView(latlng, 16);
+  } else {
+    targetMarker.setLatLng(latlng);
+  }
+  if (accCircle) map.removeLayer(accCircle);
+  accCircle = L.circle(latlng, {radius: Math.max(targetPos.acc||30,10), color:'#3dd6a3', fillColor:'#3dd6a3', fillOpacity:.15}).addTo(map);
+}
+
+function watchMyPosition(){
+  if (!navigator.geolocation) return;
+  navigator.geolocation.watchPosition(pos=>{
+    myPos = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    if (map){
+      if (!myMarker) myMarker = L.circleMarker([myPos.lat,myPos.lng], {radius:8, color:'#fff', fillColor:'#5b8cff', fillOpacity:1}).addTo(map).bindPopup('Toi');
+      else myMarker.setLatLng([myPos.lat, myPos.lng]);
+    }
+    updateDistanceAndArrow();
+  }, ()=>{}, {enableHighAccuracy:true, maximumAge:5000});
+}
+
+/** Boussole du téléphone (si le navigateur la fournit) pour que la flèche pointe
+ * vraiment vers la cible quelle que soit l'orientation du téléphone en main. */
+function watchCompass(){
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+    DeviceOrientationEvent.requestPermission().then(state=>{
+      if (state === 'granted') window.addEventListener('deviceorientationabsolute', onOrientation, true);
+    }).catch(()=>{});
+  } else {
+    window.addEventListener('deviceorientationabsolute', onOrientation, true);
+    window.addEventListener('deviceorientation', onOrientation, true);
+  }
+}
+function onOrientation(e){
+  if (e.alpha != null) currentHeading = e.webkitCompassHeading != null ? e.webkitCompassHeading : (360 - e.alpha);
+  updateDistanceAndArrow();
+}
+
+function haversine(lat1,lng1,lat2,lng2){
+  const R=6371000, toRad=d=>d*Math.PI/180;
+  const dLat=toRad(lat2-lat1), dLng=toRad(lng2-lng1);
+  const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function bearing(lat1,lng1,lat2,lng2){
+  const toRad=d=>d*Math.PI/180, toDeg=r=>r*180/Math.PI;
+  const y=Math.sin(toRad(lng2-lng1))*Math.cos(toRad(lat2));
+  const x=Math.cos(toRad(lat1))*Math.sin(toRad(lat2)) - Math.sin(toRad(lat1))*Math.cos(toRad(lat2))*Math.cos(toRad(lng2-lng1));
+  return (toDeg(Math.atan2(y,x))+360)%360;
+}
+
+function updateDistanceAndArrow(){
+  if (!targetPos || !myPos) return;
+  const dist = haversine(myPos.lat, myPos.lng, targetPos.lat, targetPos.lng);
+  const brg = bearing(myPos.lat, myPos.lng, targetPos.lat, targetPos.lng);
+  document.getElementById('distVal').textContent = dist<1000 ? Math.round(dist)+' m' : (dist/1000).toFixed(1)+' km';
+  document.getElementById('bearingVal').textContent = 'Oriente-toi vers la flèche (cap '+Math.round(brg)+'°)';
+  const relative = brg - currentHeading;
+  document.getElementById('needleSvg').style.transform = 'rotate('+relative+'deg)';
+}
+
+function openDirections(){
+  if (!targetPos) return;
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${targetPos.lat},${targetPos.lng}&travelmode=driving`, '_blank');
+}
+
+async function sharePosition(){
+  if (!targetPos) return;
+  const text = `Position du téléphone recherché : https://www.google.com/maps?q=${targetPos.lat},${targetPos.lng}` + (lastAddress?`\n${lastAddress}`:'');
+  if (navigator.share){ try{ await navigator.share({text}); return; }catch(e){} }
+  try{ await navigator.clipboard.writeText(text); document.getElementById('ringMsg').textContent='Position copiée — colle-la où tu veux.'; }
+  catch(e){ document.getElementById('ringMsg').textContent = text; }
+}
+
+function speakPosition(){
+  if (!targetPos) return;
+  const t = id => document.getElementById(id).textContent;
+  const text = 'Téléphone localisé. Adresse : ' + (lastAddress || 'non disponible') +
+    '. Latitude ' + targetPos.lat.toFixed(5) + ', longitude ' + targetPos.lng.toFixed(5) +
+    '. Distance : ' + t('distVal') + '. ' + t('freshVal') + '. ' + t('deviceStatusVal');
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = 0.9;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+async function shareSite(){
+  const data = {text:'SHAMAN CHOOZ TOTALE VISION 2', url:'https://shamanashanty-design.github.io/totale-vision-web/installer.html'};
+  if (navigator.share) { try{ await navigator.share(data); }catch(e){} }
+  else { await navigator.clipboard.writeText(data.url); alert('Lien copié'); }
+}
+async function send(path, value, ok){
+  const msg = document.getElementById('ringMsg');
+  try{ await firebase.database().ref('devices/'+locatingCode+'/'+path).set(value); msg.textContent = ok; }
+  catch(e){ msg.textContent = "Échec de l'envoi."; }
+}
+function ringOnly(){ send('alarm', {command:'ring', ts:Date.now()}, 'Signal de sonnerie envoyé.'); }
+function simAlert(){ send('simAlert', true, "Demande envoyée (si le propriétaire l'a autorisée)."); }
+function simStop(){ send('simAlert', false, "Arrêt des SMS demandé."); }
+async function ringAlarm(){
+  const msg = document.getElementById('ringMsg');
+  if (!locatingCode) return;
+  if (navigator.vibrate) navigator.vibrate([200,100,200]);
+  try{
+    await firebase.database().ref('devices/'+locatingCode+'/alarm').set({command:'lock', ts: Date.now()});
+    msg.textContent = "Signal envoyé : le téléphone va sonner, vibrer, faire clignoter son flash et afficher l'écran perdu.";
+  }catch(e){ msg.textContent = "Échec de l'envoi."; }
+}
+</script>
+<script src="pwa.js"></script>
+<script>function startLocating(){var c=document.getElementById('codeInput').value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(c))location.href='carte.html?code='+c;else document.getElementById('codeMsg').textContent='Code à 6 caractères.'}</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Utilisations supplémentaires</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<style>*{box-sizing:border-box}body{margin:0;padding:14px;background:#0b1020;color:#eef1fb;font-family:sans-serif}h2{font-size:1rem;color:#3dd6a3}
+input,textarea,button{width:100%;padding:12px;border:0;border-radius:10px;font-size:1rem;margin:4px 0}.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g button{margin:0;background:#182246;color:#eef1fb;min-height:56px}#o{position:fixed;inset:0;background:#0b1020;display:none;flex-direction:column;padding:8px;z-index:9;overflow:auto}
+#o iframe{flex:1;border:0;width:100%}.big{font-size:2.4rem;text-align:center}a{color:#3dd6a3}</style></head><body>
+<a href="./">← Retour</a><h1>🧰 Utilisations supplémentaires</h1><input id="q" placeholder="Chercher un usage…"><div id="l"></div><div id="o"></div>
+<script>
+var D={
+"🗺️ Cartes et voyages":"Carte plein écran=carte.html|Vue satellite=carte.html#sat|Street View autour de moi=@pano|Visiter le monde en 3D=https://earth.google.com/web/|Trafic=https://www.google.com/maps/@?api=1&map_action=map&layer=traffic|Itinéraire en voiture=@dir:driving|Itinéraire à pied=@dir:walking|Transports en commun=@dir:transit|Sites touristiques=m:sites touristiques|Musées=m:musées|Plages=m:plages|Hôtels=m:hôtels",
+"🏪 Autour de moi":"Restaurants ouverts=m:restaurants ouverts maintenant|Magasins ouverts=m:magasins ouverts maintenant|Supermarchés=m:supermarché|Marchés=m:marché|Boulangeries=m:boulangerie|Pharmacies ouvertes=m:pharmacie ouverte maintenant|Pharmacie de garde=g:pharmacie de garde Abidjan aujourd’hui|Hôpitaux et cliniques=m:hôpital clinique|Banques=m:banque|Distributeurs=m:distributeur automatique|Stations-service=m:station service|Garages=m:garage auto|Coiffeurs=m:salon de coiffure|Réparation téléphone=m:réparation téléphone|Écoles=m:école",
+"🚕 Transport et sorties":"Commander Yango=https://play.google.com/store/apps/details?id=com.yandex.yango|Gares routières=m:gare routière|Vols depuis Abidjan=g:vols au départ d’Abidjan|Cinémas=m:cinéma|Événements=g:événements à Abidjan cette semaine",
+"🛟 Position et sécurité":"Envoyer ma position=@share|Mes coordonnées GPS=@gps|Mémoriser mon parking=@park|Retrouver mon parking=@back|Police 110=tel:110|Pompiers 180=tel:180|SAMU 185=tel:185|Commissariat proche=m:commissariat|Lampe d’écran=@lamp",
+"🧮 Outils":"Calculatrice=@calc|FCFA et euros=@fcfa|Chronomètre=@chrono|Minuteur=@timer|Bloc-notes=@note|Lire un texte à voix haute=@speak|Compteur de vitesse=@speed|Tirage au sort=@dice",
+"🌐 Traduction":"Traducteur de texte=trad.html|Traducteur vocal=trad.html#voix|Conversation à deux=trad.html#voix|Traduire une photo=https://translate.google.com/?op=images|Traduire un document=https://translate.google.com/?op=docs|Traduire un site web=trad.html",
+"🌍 Internet et travail":"Google=https://www.google.com|Traduction=https://translate.google.com|Météo=g:météo aujourd’hui|Actualités=https://news.google.com/?hl=fr|YouTube=https://www.youtube.com|Gmail=https://mail.google.com|Agenda=https://calendar.google.com|Drive=https://drive.google.com|Photos=https://photos.google.com|Réunion vidéo=https://meet.google.com|Wikipédia=https://fr.wikipedia.org|Cours gratuits=https://fr.khanacademy.org|Offres d’emploi=g:offres d’emploi Abidjan|WhatsApp=https://wa.me/|Appeler l’agence=tel:0748935686"};
+var $=function(i){return document.getElementById(i)},timer;
+function go(u){location.href=u}
+function maps(q){go('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q))}
+function pos(f){navigator.geolocation.getCurrentPosition(function(p){f(p.coords)},function(){alert('Activez la localisation et autorisez-la.')},{enableHighAccuracy:true})}
+function close_(){clearInterval(timer);if(window.w)navigator.geolocation.clearWatch(w);$('o').style.display='none';$('o').innerHTML='';$('o').style.background=''}
+function box(h){$('o').innerHTML='<button onclick="close_()">✕ Fermer</button>'+h;$('o').style.display='flex'}
+function map(t){box('<input id="m" placeholder="Ville, lieu, adresse (monde entier)"><button onclick="show(\''+t+'\')">Voir</button><iframe id="f" allowfullscreen></iframe><button onclick="maps($(\'m\').value||\'Abidjan\')">Ouvrir dans Google Maps</button>');show(t)}
+function show(t){$('f').src='https://maps.google.com/maps?output=embed&t='+t+'&q='+encodeURIComponent($('m').value||'Abidjan')}
+var T={
+map:function(){map('m')},sat:function(){map('k')},
+pano:function(){pos(function(c){go('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+c.latitude+','+c.longitude)})},
+share:function(){pos(function(c){var t='Voici ma position : https://maps.google.com/?q='+c.latitude+','+c.longitude;if(navigator.share)navigator.share({text:t}).catch(function(){});else go('https://wa.me/?text='+encodeURIComponent(t))})},
+gps:function(){pos(function(c){box('<p class="big">'+c.latitude.toFixed(5)+'<br>'+c.longitude.toFixed(5)+'</p><p>Précision : '+Math.round(c.accuracy)+' m</p>')})},
+park:function(){pos(function(c){localStorage.setItem('park',c.latitude+','+c.longitude);alert('Parking mémorisé.')})},
+back:function(){var p=localStorage.getItem('park');if(p)go('https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+p);else alert('Aucun parking mémorisé.')},
+lamp:function(){box('');$('o').style.background='#fff'},
+calc:function(){box('<input id="c" inputmode="tel" placeholder="Ex : 2500*3+10%2"><button onclick="calc()">=</button><p id="r" class="big"></p>')},
+fcfa:function(){box('<input id="c" inputmode="decimal" placeholder="Montant"><button onclick="fx(1)">Euros → FCFA</button><button onclick="fx(0)">FCFA → Euros</button><p id="r" class="big"></p>')},
+chrono:function(){box('<p id="r" class="big">0 s</p>');var s=Date.now();timer=setInterval(function(){$('r').textContent=((Date.now()-s)/1000).toFixed(1)+' s'},100)},
+timer:function(){var m=parseFloat(prompt('Durée en minutes'));if(!m)return;box('<p id="r" class="big"></p>');var e=Date.now()+m*60000;timer=setInterval(function(){var s=Math.ceil((e-Date.now())/1000);$('r').textContent=s>0?s+' s':'Terminé !';if(s<=0){clearInterval(timer);navigator.vibrate&&navigator.vibrate([800,300,800])}},300)},
+note:function(){box('<textarea id="n" rows="14"></textarea>');$('n').value=localStorage.getItem('note')||'';$('n').oninput=function(){localStorage.setItem('note',this.value)}},
+speak:function(){box('<textarea id="n" rows="8" placeholder="Texte à lire"></textarea><button onclick="say()">🔊 Lire</button>')},
+speed:function(){box('<p id="r" class="big">0 km/h</p>');window.w=navigator.geolocation.watchPosition(function(p){$('r').textContent=Math.round((p.coords.speed||0)*3.6)+' km/h'},null,{enableHighAccuracy:true})},
+dice:function(){alert('Résultat : '+(1+Math.floor(Math.random()*6)))}};
+function calc(){var v=$('c').value;if(/^[0-9+\-*\/%(). ]+$/.test(v))try{$('r').textContent=Function('return '+v)()}catch(e){$('r').textContent='?'}}
+function fx(a){var v=parseFloat($('c').value.replace(',','.'))||0;$('r').textContent=a?Math.round(v*655.957)+' FCFA':(v/655.957).toFixed(2)+' €'}
+function say(){var u=new SpeechSynthesisUtterance($('n').value);u.lang='fr-FR';speechSynthesis.cancel();speechSynthesis.speak(u)}
+function run(a){if(a[0]=='@'){var p=a.slice(1).split(':');if(p[0]=='dir'){var d=prompt('Destination');if(d)go('https://www.google.com/maps/dir/?api=1&travelmode='+p[1]+'&destination='+encodeURIComponent(d))}else T[p[0]]()}else if(a.slice(0,2)=='m:')maps(a.slice(2));else if(a.slice(0,2)=='g:')go('https://www.google.com/search?q='+encodeURIComponent(a.slice(2)));else go(a)}
+function draw(){var f=$('q').value.toLowerCase();$('l').innerHTML='';for(var k in D){var g=document.createElement('div');g.className='g';D[k].split('|').forEach(function(x){var i=x.indexOf('='),n=x.slice(0,i);if(n.toLowerCase().indexOf(f)<0)return;var b=document.createElement('button');b.textContent=n;b.onclick=function(){run(x.slice(i+1))};g.appendChild(b)});if(g.children.length){var h=document.createElement('h2');h.textContent=k;$('l').appendChild(h);$('l').appendChild(g)}}}
+$('q').oninput=draw;draw();
+</script><script src="plus.js"></script></body></html>
