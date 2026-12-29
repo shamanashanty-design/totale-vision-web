@@ -35,4 +35,4 @@ firebase.initializeApp(CFG);firebase.auth().signInAnonymously().then(function(c)
 if(window.__go)o.click();
 })();
 
-;(function(){var s=document.createElement('script');s.src='infos.js';document.body.appendChild(s)})();
+;(function(){var s=document.createElement('script');s.src='infos.js?v=4';document.body.appendChild(s)})();
