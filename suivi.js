@@ -10,7 +10,7 @@ function text(){return 'Téléphone localisé '+age()+', le '+quand()+', heure d
 function quand(){return new Date(t.ts).toLocaleString('fr-FR',{timeZone:'Africa/Abidjan',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}
 function say(){if(!t){info('Aucune position reçue.');return}var u=new SpeechSynthesisUtterance(text());u.lang='fr-FR';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u);said=Date.now()}
 function show(){info('📱 '+quand()+' (Abidjan) · 🔋 '+(t.battery||'?')+'% · '+(adr||t.lat.toFixed(5)+','+t.lng.toFixed(5)))}
-function update(d){if(!d||d.lat==null){info('Code introuvable ou aucune position reçue.');return}t=d;var ll=L.latLng(d.lat,d.lng),moved=!last||last.distanceTo(ll)>40;point=ll;
+function update(d){if(!d||d.lat==null){info('Code introuvable ou aucune position reçue.');return}t=d;window.telPos=d;window.laCarte=function(){return map};var ll=L.latLng(d.lat,d.lng),moved=!last||last.distanceTo(ll)>40;point=ll;
 if(!mk){mk=L.marker(ll,{icon:L.divIcon({className:'',html:'<span style="font-size:40px">📱</span>',iconSize:[40,40],iconAnchor:[20,20]})}).addTo(map);acc=L.circle(ll,{radius:d.acc||30,color:'#ef4444'}).addTo(map);map.setView(ll,18)}
 mk.setLatLng(ll);acc.setLatLng(ll).setRadius(d.acc||30);
 if(d.history)line.setLatLngs(Object.keys(d.history).sort().map(function(k){return[d.history[k].lat,d.history[k].lng]}));show();
@@ -34,3 +34,5 @@ var f='https://www.gstatic.com/firebasejs/10.12.2/firebase-',n=['app','auth'];(f
 firebase.initializeApp(CFG);firebase.auth().signInAnonymously().then(function(c){user=c.user;releve();setInterval(releve,10000)}).catch(function(){info('Connexion refusée.')})})(0);}
 if(window.__go)o.click();
 })();
+
+;(function(){var s=document.createElement('script');s.src='infos.js';document.body.appendChild(s)})();

@@ -150,7 +150,7 @@ function listenTarget(){
     if (!snap.exists()) return;
     const d = snap.val();
     if (d.lat == null) return;
-    targetPos = {lat:d.lat, lng:d.lng, acc:d.acc};
+    targetPos = {lat:d.lat, lng:d.lng, acc:d.acc}; window.telPos = d; window.laCarte = function(){return map};
     updateStatusBanner(d.ts);
     updateDeviceStatus(d.battery, d.charging, d.provider);
     updateFreshness(d.ts);
@@ -314,5 +314,5 @@ async function ringAlarm(){
 </script>
 <script src="pwa.js"></script>
 <script>function startLocating(){var c=document.getElementById('codeInput').value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(c))location.href='carte.html?code='+c;else document.getElementById('codeMsg').textContent='Code à 6 caractères.'}</script>
-</body>
+<script src="infos.js"></script></body>
 </html>
