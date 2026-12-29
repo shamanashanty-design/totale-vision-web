@@ -2,7 +2,7 @@
 var M,p,cle='',dit='',info={},pres=[],son=true,timer,der=0,panneau;
 function E(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
 function bouton(t,css,f){var b=document.createElement('button');b.textContent=t;b.style.cssText=css;b.onclick=f;document.body.appendChild(b);return b}
-var onglet=bouton('📍 Toutes les informations et coordonnées GPS','position:fixed;left:6px;right:6px;width:calc(100% - 12px);bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:3000;padding:12px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700',function(){panneau.style.display='block';afficher()});
+var onglet=bouton('📍 Toutes les informations et coordonnées GPS','position:fixed;left:6px;width:calc(100% - 70px);top:calc(6px + env(safe-area-inset-top,0px));height:46px;margin:0;z-index:3000;padding:2px 8px;font-size:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700',function(){panneau.style.display='block';afficher()});
 onglet.style.display='none';
 panneau=document.createElement('div');panneau.style.cssText='display:none;position:fixed;inset:0;z-index:3500;overflow:auto;background:#0b1020;color:#eef1fb;padding:14px;font-family:sans-serif';document.body.appendChild(panneau);
 function dire(t){if(!son||!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.9;speechSynthesis.speak(u)}
@@ -22,9 +22,9 @@ fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language
 var vu='';
 function proches(){var k=p.lat.toFixed(4)+p.lng.toFixed(4);if(k===vu)return;vu=k;
 fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent('[out:json][timeout:15];nwr(around:150,'+p.lat+','+p.lng+')[name];out tags 15;')).then(function(r){return r.json()}).then(function(j){pres=j.elements.map(function(e){return e.tags.name}).filter(function(x,i,a){return a.indexOf(x)===i});if(panneau.style.display!=='none')afficher()}).catch(function(){vu=''})}
-var voix=bouton('🔊','position:fixed;right:8px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:3000;width:48px;height:48px;border:0;border-radius:50%',function(){son=!son;voix.textContent=son?'🔊':'🔇';if(!son)speechSynthesis.cancel();else{dit='';cle='';if(p)chercher()}});
+var voix=bouton('🔊','position:fixed;right:6px;top:calc(6px + env(safe-area-inset-top,0px));margin:0;padding:0;z-index:3000;width:52px;height:46px;border:0;border-radius:50%',function(){son=!son;voix.textContent=son?'🔊':'🔇';if(!son)speechSynthesis.cancel();else{dit='';cle='';if(p)chercher()}});
 voix.style.display='none';
 setInterval(function(){var t=window.telPos;if(!t||t.lat==null)return;
-if(!M){M=window.laCarte();if(!M)return;M.on('zoomend',function(){if(p)chercher()});onglet.style.display=voix.style.display='block'}
+if(!M){M=window.laCarte();if(!M)return;M.on('zoomend',function(){if(p)chercher()});onglet.style.display=voix.style.display='block';var css=document.createElement('style');css.textContent=document.getElementById('side')?'#info,#side{top:calc(60px + env(safe-area-inset-top,0px))!important}#side{gap:4px!important}#side button{height:44px!important}':'body{padding-top:56px}';document.head.appendChild(css);M.invalidateSize()}
 p=t;chercher();proches()},3000);
 })();
