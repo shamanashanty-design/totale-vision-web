@@ -12,7 +12,7 @@ function build(){
   box=el('div','position:fixed;z-index:5000;display:none;background:#041812;border-radius:12px;overflow:hidden;touch-action:none');
   var bar=el('div','display:flex','',box)
   full=true;[['−',function(){if(full){full=false;size=330}else size=Math.max(180,size-50);resize()}],['+',function(){if(size>=330)full=true;else size+=50;resize()}],
-   ['⛶',function(){full=!full;resize()}],['✕',close]].forEach(function(x){el('button','flex:1;height:44px;margin:0;padding:0',x[0],bar).onclick=x[1]});
+   ['⛶',function(){full=!full;resize()}],['✕',close]].concat(/Android/.test(navigator.userAgent)?[['Bluetooth',function(){location.href='intent://radar#Intent;scheme=totalevision;package=com.shamanchooz.totalevision;end'}]]:[]).forEach(function(x){el('button','flex:1;height:44px;margin:0;padding:0',x[0],bar).onclick=x[1]});
   cv=el('canvas','display:block;object-fit:contain','',box);cv.width=cv.height=400;
   var dx,dy,drag=false;
   cv.onpointerdown=function(e){drag=true;dx=box.offsetLeft-e.clientX;dy=box.offsetTop-e.clientY;cv.setPointerCapture(e.pointerId)};
@@ -35,9 +35,11 @@ function open(){if(!box)build();box.style.display='block';full=true;resize();clo
 function close(){box.style.display='none';closed=true;clearInterval(timer);if(window.speechSynthesis)speechSynthesis.cancel()}
 function locate(){if(watch==null&&navigator.geolocation)watch=navigator.geolocation.watchPosition(function(p){me=p.coords},function(){},{enableHighAccuracy:true})}
 window.ouvrirRadar=open;
-var row=document.getElementById('layers');
-var b=el('button',row?'flex:0 0 auto;white-space:nowrap':'position:fixed;left:6px;top:45%;z-index:4000;height:44px;border-radius:22px','📡 Radar',row||document.body);
-if(row)row.insertBefore(b,row.firstChild);b.onclick=open;
+var row=document.getElementById('layers'),b;
+function button(css,parent){b=el('button',css,'📡 Radar',parent);b.onclick=function(e){e.stopPropagation();open()}}
+if(row){button('flex:0 0 auto;white-space:nowrap',row);row.insertBefore(b,row.firstChild)}
+// Autres pages : le bouton est posé sur la carte GPS elle-même, jamais sur l'accueil
+else setInterval(function(){if(!b&&window.laCarte&&window.laCarte())button('position:absolute;right:8px;bottom:28px;z-index:1000;width:auto;height:40px;margin:0;padding:0 14px;border-radius:20px',window.laCarte().getContainer())},1000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 // Ouverture automatique quand un téléphone est recherché et qu'il est à moins de 60 m
 setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m.d<60&&!closed&&(!box||box.style.display=='none'))open()},3000);
