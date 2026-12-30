@@ -13,30 +13,43 @@ function build(){
   var bar=el('div','display:flex','',box)
   full=true;[['−',function(){if(full){full=false;size=330}else size=Math.max(180,size-50);resize()}],['+',function(){if(size>=330)full=true;else size+=50;resize()}],
    ['⛶',function(){full=!full;resize()}],['✕',close]].concat(/Android/.test(navigator.userAgent)?[['Bluetooth',function(){var c=new URLSearchParams(location.search).get('code')||(document.getElementById('codeInput')||{}).value||'';location.href='intent://radar?c='+encodeURIComponent(c.trim().toUpperCase())+'#Intent;scheme=totalevision;package=com.shamanchooz.totalevision;end'}]]:[]).forEach(function(x){el('button','flex:1;height:44px;margin:0;padding:0',x[0],bar).onclick=x[1]});
-  cv=el('canvas','display:block;object-fit:contain','',box);cv.width=cv.height=400;
+  cv=el('canvas','display:block;object-fit:contain','',box);cv.width=400;cv.height=480;
   var dx,dy,drag=false;
   cv.onpointerdown=function(e){drag=true;dx=box.offsetLeft-e.clientX;dy=box.offsetTop-e.clientY;cv.setPointerCapture(e.pointerId)};
   cv.onpointermove=function(e){if(drag&&!full){box.style.left=e.clientX+dx+'px';box.style.top=e.clientY+dy+'px'}};
   cv.onpointerup=function(){drag=false}}
+var synced=false,arrived=false,count=0;
+function dot(c,x,y,col,name){c.fillStyle=col;c.beginPath();c.arc(x,y,15,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.fillStyle='#fff';c.font='16px sans-serif';c.fillText(name,x,y+32)}
+function km(d){return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'}
+function num(v){return v.toFixed(5).replace('.',' virgule ')}
 function draw(){
-  var c=cv.getContext('2d'),m=measure(),s=Date.now()/600%(2*Math.PI),i;
-  c.fillStyle='#041812';c.fillRect(0,0,400,400);c.strokeStyle='#288c5a';c.lineWidth=2;
-  for(i=1;i<5;i++){c.beginPath();c.arc(200,200,i*45,0,7);c.stroke()}
-  c.fillStyle='rgba(60,255,140,.25)';c.beginPath();c.moveTo(200,200);c.arc(200,200,180,s,s+.8);c.fill();
-  c.fillStyle='#fff';c.textAlign='center';c.font='bold 26px sans-serif';
-  if(!m){var w=!window.telPos?'Attente du téléphone recherché…':'Activez votre localisation';c.fillText(w,200,205);if(Date.now()-last>10000){say(w);last=Date.now()}return}
-  var r=Math.min(1,m.d/200)*180;
-  c.fillStyle=m.d<15?'#f33':m.d<60?'#fd0':'#0ef';c.beginPath();c.arc(200+r*Math.sin(m.cap),200-r*Math.cos(m.cap),14,0,7);c.fill();
-  c.fillStyle='#fff';c.fillText('≈ '+(m.d<1000?Math.round(m.d)+' m':(m.d/1000).toFixed(1)+' km'),200,370);
-  c.font='18px sans-serif';c.fillText('Radar GPS · Nord en haut',200,22);
-  if(Date.now()-last>(window.speechSynthesis&&speechSynthesis.speaking?20000:9000)){var t=window.telPos,
-    dir=['au nord','au nord-est','à l’est','au sud-est','au sud','au sud-ouest','à l’ouest','au nord-ouest'][Math.round((m.cap*180/Math.PI+360)/45)%8],
-    info=((document.getElementById('info')||{}).textContent||'').split('·'),lieu=info.length>2?info[info.length-1].trim():'';
-    say((prev==null?'':m.d<prev-4?'Vous vous rapprochez. ':m.d>prev+4?'Attention, vous vous éloignez. ':'Distance stable. ')+
-      (m.d<15?'Le téléphone est tout près, regardez autour de vous. ':'')+'Il est à environ '+Math.round(m.d)+' mètres, '+dir+'. '+
-      (lieu?'Lieu : '+lieu+'. ':'')+(t.battery!=null?'Batterie '+t.battery+' pour cent. ':'')+
-      (t.ts?'Position reçue il y a '+Math.max(0,Math.round((Date.now()-t.ts)/60000))+' minutes. ':'')+'Précision '+Math.round(t.acc||0)+' mètres.');
-    last=Date.now();prev=m.d}}
+  var c=cv.getContext('2d'),m=measure(),s=Date.now()/600%(2*Math.PI),i,now=Date.now();
+  c.fillStyle='#041812';c.fillRect(0,0,400,480);c.strokeStyle='#288c5a';c.lineWidth=2;
+  for(i=1;i<5;i++){c.beginPath();c.arc(200,240,i*45,0,7);c.stroke()}
+  c.fillStyle='rgba(60,255,140,.25)';c.beginPath();c.moveTo(200,240);c.arc(200,240,180,s,s+.8);c.fill();
+  c.fillStyle='#fff';c.textAlign='center';c.font='bold 22px sans-serif';
+  if(!m){var w=!window.telPos?'Attente du téléphone recherché…':'Activez votre localisation';c.fillText(w,200,245);synced=false;if(now-last>10000){say(w);last=now}return}
+  var t=window.telPos,age=t.ts?Math.max(0,Math.round((now-t.ts)/60000)):0,live=age<=2,
+    range=[30,100,500,2000,10000].filter(function(v){return m.d<=v*.95})[0]||m.d*1.1,
+    near=live&&m.d<=8,r=m.d/range*180,x=200+r*Math.sin(m.cap),y=240-r*Math.cos(m.cap);
+  c.fillText(near?'✅ TÉLÉPHONE TROUVÉ':live?'✅ Synchronisation réussie':'Dernière position : il y a '+age+' min',200,26);
+  c.font='16px sans-serif';c.fillText('Radar GPS · Nord en haut · cercle '+km(range),200,50);
+  c.font='bold 26px sans-serif';c.fillText('≈ '+km(m.d),200,446);
+  c.font='16px sans-serif';c.fillText('GPS '+(+t.lat).toFixed(5)+', '+(+t.lng).toFixed(5)+' (±'+Math.round(t.acc||0)+' m)',200,472);
+  if(near)dot(c,200,240,'#19d44b','Trouvé');
+  else{c.strokeStyle='#fff';c.beginPath();c.moveTo(200,240);c.lineTo(x,y);c.stroke();dot(c,200,240,'#1e78ff','Vous');dot(c,x,y,'#ff2d2d','Recherché')}
+  var coords='Coordonnées GPS : latitude '+num(+t.lat)+', longitude '+num(+t.lng)+'. ';
+  if(live&&!synced){synced=true;say('Synchronisation réussie entre votre appareil et le téléphone recherché. '+coords+'Distance, environ '+Math.round(m.d)+' mètres.');last=now+5000;prev=m.d;return}
+  if(near&&!arrived){arrived=true;say('Téléphone trouvé. Il est juste à côté de vous, regardez autour de vous.');last=now;return}
+  if(m.d>15)arrived=false;
+  if(now-last>(window.speechSynthesis&&speechSynthesis.speaking?22000:9000)){
+    var deg=(m.cap*180/Math.PI+360)%360,
+      go='Dirigez-vous vers '+['le nord','le nord-est','l’est','le sud-est','le sud','le sud-ouest','l’ouest','le nord-ouest'][Math.round(deg/45)%8]+'. ';
+    if(me.speed>0.7&&me.heading!=null){var rel=(deg-me.heading+540)%360-180;go=Math.abs(rel)<30?'Continuez tout droit. ':Math.abs(rel)>150?'Faites demi-tour. ':rel>0?'Tournez à droite. ':'Tournez à gauche. '}
+    var info=((document.getElementById('info')||{}).textContent||'').split('·'),lieu=info.length>2?info[info.length-1].trim():'';
+    say((live?'':'Attention, position reçue il y a '+age+' minutes. ')+(m.d<prev-4?'Vous vous rapprochez. ':m.d>prev+4?'Vous vous éloignez. ':'')+
+      'Environ '+Math.round(m.d)+' mètres. '+go+(lieu?'Lieu : '+lieu+'. ':'')+(count++%4==3?coords:'')+(t.battery!=null?'Batterie '+t.battery+' pour cent.':''));
+    last=now;prev=m.d}}
 var timer;
 function open(){if(!box)build();box.style.display='block';full=true;resize();closed=false;clearInterval(timer);timer=setInterval(draw,80);locate()}
 function close(){box.style.display='none';closed=true;clearInterval(timer);if(window.speechSynthesis)speechSynthesis.cancel()}
