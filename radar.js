@@ -51,3 +51,15 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 // Ouverture automatique quand un téléphone est recherché et qu'il est à moins de 60 m
 setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m.d<60&&!closed&&(!box||box.style.display=='none'))open()},3000);
 })();
+// Le dernier code recherché est gardé sur cet appareil : plus besoin de le retaper
+;(function(){
+  var url=(new URLSearchParams(location.search).get('code')||'').toUpperCase(),saved='';
+  try{saved=localStorage.getItem('tv_dernier')||''}catch(e){}
+  if(/carte\.html$/.test(location.pathname)&&!url&&saved){location.replace('carte.html?code='+saved);return}
+  var field=document.getElementById('codeInput');
+  if(field&&!field.value&&saved){field.value=saved;setTimeout(function(){if(window.startLocating)startLocating()},1500)}
+  setInterval(function(){
+    var c=(new URLSearchParams(location.search).get('code')||(window.telPos&&field&&field.value)||'').trim().toUpperCase();
+    if(window.telPos&&/^[A-Z0-9]{6}$/.test(c))try{localStorage.setItem('tv_dernier',c)}catch(e){}
+  },2000);
+})();
