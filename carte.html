@@ -62,7 +62,7 @@ menus['🛍️ Services']=[['Commander Yango',function(){go('https://play.google
 menus['🌤️ Météo']=[['Météo maintenant',weather],['Risque de pluie',rain],['Lever et coucher du soleil',sun]];
 menus['🚗 Aller'].push(['Avec Waze',function(){go('https://waze.com/ul?navigate=yes&ll='+c())}],['Distance et direction depuis moi',between]);
 menus['🧰 Outils'].push(['Tracer un cercle (rayon)',ring]);
-menus['⚙️ Réglages']=[['Chercher un lieu',search],['Garder l’écran allumé',awake],['Effacer les mesures',function(){stop();info('Effacé.')}],['Effacer le point',function(){if(marker)map.removeLayer(marker);point=null;info('Point effacé.')}]];
+menus['⚙️ Réglages']=[['📡 Radar',function(){ouvrirRadar()}],['Chercher un lieu',search],['Garder l’écran allumé',awake],['Effacer les mesures',function(){stop();info('Effacé.')}],['Effacer le point',function(){if(marker)map.removeLayer(marker);point=null;info('Point effacé.')}]];
 Object.keys(layers).forEach(function(n){btn('layers',n,function(b){setLayer(n,b)})});
 btn('layers','🌍 3D',function(){var p=map.getCenter();go('https://earth.google.com/web/@'+p.lat+','+p.lng+',100a,800d,35y,0h,60t,0r')});
 btn('layers','🚶 Vue de rue',function(){go('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+c())});
@@ -84,4 +84,4 @@ var i=1;setLayer(Object.keys(layers)[i],$('layers').children[i]);if(!/code=/.tes
   projectId: "total-vision-27a49",
   messagingSenderId: "453229316352",
   appId: "1:453229316352:web:0ad239efe658db42f6cbe5"
-};</script><script src="suivi.js"></script><script src="guide.js"></script></body></html>
+};</script><script src="suivi.js"></script><script src="guide.js"></script><script src="radar.js?v=8"></script></body></html>

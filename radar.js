@@ -1,0 +1,40 @@
+;(function(){
+var box,cv,me,watch,size=250,last=0,prev=null,manual=false,closed=false;
+function el(t,css,txt,p){var e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;(p||document.body).appendChild(e);return e}
+function say(t){if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.speak(u)}}
+function measure(){var t=window.telPos;if(!me||!t||t.lat==null)return null;
+  var k=Math.PI/180,a=me.latitude*k,b=t.lat*k,l=(t.lng-me.longitude)*k;
+  var d=6371000*Math.acos(Math.min(1,Math.sin(a)*Math.sin(b)+Math.cos(a)*Math.cos(b)*Math.cos(l)));
+  return {d:d,cap:Math.atan2(Math.sin(l)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(l))}}
+function resize(full){box.style.width=full?'100%':size+'px';box.style.left=full?'0':'10px';box.style.top=full?'0':'90px';cv.style.width='100%'}
+function build(){
+  box=el('div','position:fixed;z-index:5000;display:none;background:#041812;border-radius:12px;overflow:hidden;touch-action:none');
+  var bar=el('div','display:flex','',box),full=false;
+  [['−',function(){size=Math.max(180,size-50);full=false;resize()}],['+',function(){size=Math.min(380,size+50);full=false;resize()}],
+   ['⛶',function(){full=!full;resize(full)}],['✕',close]].forEach(function(x){el('button','flex:1;height:44px;margin:0;padding:0',x[0],bar).onclick=x[1]});
+  cv=el('canvas','display:block;max-height:80vh;object-fit:contain','',box);cv.width=cv.height=400;resize();
+  var dx,dy,drag=false;
+  cv.onpointerdown=function(e){drag=true;dx=box.offsetLeft-e.clientX;dy=box.offsetTop-e.clientY;cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=function(e){if(drag&&!full){box.style.left=e.clientX+dx+'px';box.style.top=e.clientY+dy+'px'}};
+  cv.onpointerup=function(){drag=false}}
+function draw(){
+  var c=cv.getContext('2d'),m=measure(),s=Date.now()/600%(2*Math.PI),i;
+  c.fillStyle='#041812';c.fillRect(0,0,400,400);c.strokeStyle='#288c5a';c.lineWidth=2;
+  for(i=1;i<5;i++){c.beginPath();c.arc(200,200,i*45,0,7);c.stroke()}
+  c.fillStyle='rgba(60,255,140,.25)';c.beginPath();c.moveTo(200,200);c.arc(200,200,180,s,s+.8);c.fill();
+  c.fillStyle='#fff';c.textAlign='center';c.font='bold 26px sans-serif';
+  if(!m){c.fillText('Recherche des positions…',200,205);return}
+  var r=Math.min(1,m.d/200)*180;
+  c.fillStyle=m.d<15?'#f33':m.d<60?'#fd0':'#0ef';c.beginPath();c.arc(200+r*Math.sin(m.cap),200-r*Math.cos(m.cap),14,0,7);c.fill();
+  c.fillStyle='#fff';c.fillText('≈ '+(m.d<1000?Math.round(m.d)+' m':(m.d/1000).toFixed(1)+' km'),200,370);
+  c.font='18px sans-serif';c.fillText('Radar GPS · Nord en haut',200,22);
+  if(Date.now()-last>8000){say((prev==null?'':m.d<prev-5?'Vous vous rapprochez. ':m.d>prev+5?'Vous vous éloignez. ':'')+'Téléphone à environ '+Math.round(m.d)+' mètres.');last=Date.now();prev=m.d}}
+var timer;
+function open(){if(!box)build();box.style.display='block';closed=false;clearInterval(timer);timer=setInterval(draw,80);locate()}
+function close(){box.style.display='none';closed=true;clearInterval(timer);if(window.speechSynthesis)speechSynthesis.cancel()}
+function locate(){if(watch==null&&navigator.geolocation)watch=navigator.geolocation.watchPosition(function(p){me=p.coords},function(){},{enableHighAccuracy:true})}
+window.ouvrirRadar=open;
+el('button','position:fixed;left:6px;top:45%;z-index:4000;height:44px;border-radius:22px;opacity:.9','📡 Radar').onclick=open;
+// Ouverture automatique quand un téléphone est recherché et qu'il est à moins de 60 m
+setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m.d<60&&!closed&&(!box||box.style.display=='none'))open()},3000);
+})();
