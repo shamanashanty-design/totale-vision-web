@@ -12,7 +12,7 @@ function build(){
   box=el('div','position:fixed;z-index:5000;display:none;background:#041812;border-radius:12px;overflow:hidden;touch-action:none');
   var bar=el('div','display:flex','',box)
   full=true;[['−',function(){if(full){full=false;size=330}else size=Math.max(180,size-50);resize()}],['+',function(){if(size>=330)full=true;else size+=50;resize()}],
-   ['⛶',function(){full=!full;resize()}],['✕',close]].concat(/Android/.test(navigator.userAgent)?[['Bluetooth',function(){var c=new URLSearchParams(location.search).get('code')||(document.getElementById('codeInput')||{}).value||'';location.href='intent://radar?c='+encodeURIComponent(c.trim().toUpperCase())+'#Intent;scheme=totalevision;package=com.shamanchooz.totalevision;end'}]]:[]).forEach(function(x){el('button','flex:1;height:44px;margin:0;padding:0',x[0],bar).onclick=x[1]});
+   ['⛶',function(){full=!full;resize()}],['✕',close]].concat(/Android/.test(navigator.userAgent)?[['Bluetooth',function(){var c=window.tvCodeSearch||(document.getElementById('codeInput')||{}).value||'';location.href='intent://radar?c='+encodeURIComponent(c.trim().toUpperCase())+'#Intent;scheme=totalevision;package=com.shamanchooz.totalevision;end'}]]:[]).forEach(function(x){el('button','flex:1;height:44px;margin:0;padding:0',x[0],bar).onclick=x[1]});
   cv=el('canvas','display:block;object-fit:contain','',box);cv.width=400;cv.height=480;
   var dx,dy,drag=false;
   cv.onpointerdown=function(e){drag=true;dx=box.offsetLeft-e.clientX;dy=box.offsetTop-e.clientY;cv.setPointerCapture(e.pointerId)};
@@ -64,35 +64,12 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 // Ouverture automatique quand un téléphone est recherché et qu'il est à moins de 60 m
 setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m.d<60&&!closed&&(!box||box.style.display=='none'))open()},3000);
 })();
-// Le dernier code recherché est gardé sur cet appareil : plus besoin de le retaper
+// Le code secret n'est jamais gardé ni laissé visible sur l'appareil
 ;(function(){
-  var url=(new URLSearchParams(location.search).get('code')||'').toUpperCase(),saved='';
-  try{saved=localStorage.getItem('tv_dernier')||''}catch(e){}
-  if(/carte\.html$/.test(location.pathname)&&!url&&saved){location.replace('carte.html?code='+saved);return}
-  var field=document.getElementById('codeInput');
-  if(field&&!field.value&&saved)field.value=saved;
-  setInterval(function(){
-    var c=(new URLSearchParams(location.search).get('code')||(window.telPos&&field&&field.value)||'').trim().toUpperCase();
-    if(window.telPos&&/^[A-Z0-9]{6}$/.test(c))try{localStorage.setItem('tv_dernier',c)}catch(e){}
-  },2000);
-})();
-// Android : ouvrir la recherche dans l'application si elle est installée, sinon rester sur le web
-;(function(){
-  if(!/Android/.test(navigator.userAgent))return;
-  function app(c){
-    var web=location.origin+location.pathname.replace(/[^\/]*$/,'')+'carte.html?code='+c+'&web=1';
-    location.href='intent://radar?c='+c+'#Intent;scheme=totalevision;package=com.shamanchooz.totalevision;S.browser_fallback_url='+encodeURIComponent(web)+';end';
-  }
-  var p=new URLSearchParams(location.search),c=(p.get('code')||'').toUpperCase(),ok=/^[A-Z0-9]{6}$/;
-  if(/carte\.html$/.test(location.pathname)){
-    if(!ok.test(c)||p.get('web'))return;
-    var box=document.createElement('div');
-    box.style.cssText='position:fixed;inset:0;z-index:9000;background:#0b1020;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px';
-    [['🔎 Lancer la recherche',function(){box.remove();app(c)}],['Continuer sur le web',function(){box.remove()}]].forEach(function(x){
-      var b=document.createElement('button');b.textContent=x[0];b.style.cssText='padding:18px;font-size:18px;border-radius:14px';b.onclick=x[1];box.appendChild(b)});
-    document.body.appendChild(box);
-  }else{
-    var f=document.getElementById('codeInput'),old=window.startLocating;
-    if(f&&old)window.startLocating=function(){var v=f.value.trim().toUpperCase();if(ok.test(v))app(v);else old()};
-  }
+  try{localStorage.removeItem('tv_dernier')}catch(e){}
+  function hide(){var c=new URLSearchParams(location.search).get('code');if(c){window.tvCodeSearch=c.toUpperCase();history.replaceState(null,'',location.pathname)}}
+  hide();setInterval(hide,2000);
+  var f=document.getElementById('codeInput');
+  if(f){f.setAttribute('autocomplete','off');f.setAttribute('autocorrect','off');f.setAttribute('spellcheck','false');f.style.webkitTextSecurity='disc';f.value='';
+    window.addEventListener('pageshow',function(){f.value=''})}
 })();

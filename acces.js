@@ -5,9 +5,9 @@ var m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-in
 document.body.appendChild(m);
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-var h=(location.hash.match(/c=([A-Za-z0-9]{6})/)||[])[1],code=(h||get('tv_code')||'').toUpperCase();
-function screen(t){m.innerHTML='<h2>🔒 Réservé aux téléphones au suivi activé</h2><p>'+t+'</p><input id="ac" maxlength="6" placeholder="CODE DU TÉLÉPHONE" style="text-transform:uppercase;text-align:center"><button id="av">Vérifier</button><p><a href="./">← Retour</a></p>';
-document.getElementById('ac').value=code;document.getElementById('av').onclick=function(){code=document.getElementById('ac').value.trim().toUpperCase();check()}}
+var h=(location.hash.match(/c=([A-Za-z0-9]{6})/)||[])[1],code=(h||'').toUpperCase();try{localStorage.removeItem('tv_code')}catch(e){}if(h)history.replaceState(null,'',location.pathname);
+function screen(t){m.innerHTML='<h2>🔒 Réservé aux téléphones au suivi activé</h2><p>'+t+'</p><input id="ac" autocomplete="off" spellcheck="false" maxlength="6" placeholder="CODE DU TÉLÉPHONE" style="text-transform:uppercase;text-align:center;-webkit-text-security:disc"><button id="av">Vérifier</button><p><a href="./">← Retour</a></p>';
+document.getElementById('av').onclick=function(){code=document.getElementById('ac').value.trim().toUpperCase();check()}}
 function open_(){m.remove();extras()}
 function load(src){return new Promise(function(ok,ko){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 var B='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
@@ -21,8 +21,8 @@ return Promise.all([db.ref('actifs/'+code).get(),db.ref('devices/'+code).get()])
 if(r[0].val()!==true||!r[1].exists())throw 'off';
 var a=db.ref('acces/'+code);
 return a.get().then(function(s){if(!s.exists())return a.set(uid);if(s.val()!==uid)throw 'autre'})})
-}).then(function(){set('tv_code',code);set('tv_ok',Date.now());open_()}).catch(function(e){
-if(!navigator.onLine&&code===get('tv_code')&&Date.now()-get('tv_ok')<6048e5){open_();return}
+}).then(function(){set('tv_h',btoa(code).split('').reverse().join(''));set('tv_ok',Date.now());open_()}).catch(function(e){
+if(!navigator.onLine&&btoa(code).split('').reverse().join('')===get('tv_h')&&Date.now()-get('tv_ok')<6048e5){open_();return}
 if(e==='off'||e==='autre')set('tv_ok',0);
 screen(e==='off'?'Suivi non activé pour ce code. Contactez l’agence.':e==='autre'||(e&&e.code==='PERMISSION_DENIED')?'Accès refusé : ce code est déjà lié à un autre téléphone. L’agence peut le réinitialiser.':'Connexion impossible. Réessayez.')})}
 function extras(){
