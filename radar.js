@@ -70,9 +70,29 @@ setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m
   try{saved=localStorage.getItem('tv_dernier')||''}catch(e){}
   if(/carte\.html$/.test(location.pathname)&&!url&&saved){location.replace('carte.html?code='+saved);return}
   var field=document.getElementById('codeInput');
-  if(field&&!field.value&&saved){field.value=saved;setTimeout(function(){if(window.startLocating)startLocating()},1500)}
+  if(field&&!field.value&&saved)field.value=saved;
   setInterval(function(){
     var c=(new URLSearchParams(location.search).get('code')||(window.telPos&&field&&field.value)||'').trim().toUpperCase();
     if(window.telPos&&/^[A-Z0-9]{6}$/.test(c))try{localStorage.setItem('tv_dernier',c)}catch(e){}
   },2000);
+})();
+// Android : ouvrir la recherche dans l'application si elle est installée, sinon rester sur le web
+;(function(){
+  if(!/Android/.test(navigator.userAgent))return;
+  function app(c){
+    var web=location.origin+location.pathname.replace(/[^\/]*$/,'')+'carte.html?code='+c+'&web=1';
+    location.href='intent://radar?c='+c+'#Intent;scheme=totalevision;package=com.shamanchooz.totalevision;S.browser_fallback_url='+encodeURIComponent(web)+';end';
+  }
+  var p=new URLSearchParams(location.search),c=(p.get('code')||'').toUpperCase(),ok=/^[A-Z0-9]{6}$/;
+  if(/carte\.html$/.test(location.pathname)){
+    if(!ok.test(c)||p.get('web'))return;
+    var box=document.createElement('div');
+    box.style.cssText='position:fixed;inset:0;z-index:9000;background:#0b1020;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px';
+    [['🔎 Lancer la recherche',function(){box.remove();app(c)}],['Continuer sur le web',function(){box.remove()}]].forEach(function(x){
+      var b=document.createElement('button');b.textContent=x[0];b.style.cssText='padding:18px;font-size:18px;border-radius:14px';b.onclick=x[1];box.appendChild(b)});
+    document.body.appendChild(box);
+  }else{
+    var f=document.getElementById('codeInput'),old=window.startLocating;
+    if(f&&old)window.startLocating=function(){var v=f.value.trim().toUpperCase();if(ok.test(v))app(v);else old()};
+  }
 })();
