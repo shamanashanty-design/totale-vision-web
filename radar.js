@@ -61,8 +61,6 @@ if(row){button('flex:0 0 auto;white-space:nowrap',row);row.insertBefore(b,row.fi
 // Autres pages : le bouton est posé sur la carte GPS elle-même, jamais sur l'accueil
 else setInterval(function(){if(!b&&window.laCarte&&window.laCarte())button('position:absolute;right:8px;bottom:28px;z-index:1000;width:auto;height:40px;margin:0;padding:0 14px;border-radius:20px',window.laCarte().getContainer())},1000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
-// Ouverture automatique quand un téléphone est recherché et qu'il est à moins de 60 m
-setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m.d<60&&!closed&&(!box||box.style.display=='none'))open()},3000);
 })();
 // Le code secret n'est jamais gardé ni laissé visible sur l'appareil
 ;(function(){
@@ -70,6 +68,13 @@ setInterval(function(){if(!window.telPos)return;locate();var m=measure();if(m&&m
   function hide(){var c=new URLSearchParams(location.search).get('code');if(c){window.tvCodeSearch=c.toUpperCase();history.replaceState(null,'',location.pathname)}}
   hide();setInterval(hide,2000);
   var f=document.getElementById('codeInput');
-  if(f){f.setAttribute('autocomplete','off');f.setAttribute('autocorrect','off');f.setAttribute('spellcheck','false');f.style.webkitTextSecurity='disc';f.value='';
+  if(f){f.setAttribute('autocomplete','off');f.setAttribute('autocorrect','off');f.setAttribute('spellcheck','false');f.value='';
     window.addEventListener('pageshow',function(){f.value=''})}
 })();
+// Code visible à la frappe, cadenas pour le masquer
+setInterval(function(){['codeInput','ac'].forEach(function(id){
+  var f=document.getElementById(id);if(!f||f.dataset.oeil)return;f.dataset.oeil=1;
+  f.autocomplete='off';f.setAttribute('autocorrect','off');f.spellcheck=false;
+  var b=document.createElement('button');b.type='button';b.textContent='👁 Code visible';
+  b.onclick=function(){var m=f.style.webkitTextSecurity!=='disc';f.style.webkitTextSecurity=m?'disc':'none';b.textContent=m?'🔒 Code masqué':'👁 Code visible'};
+  f.insertAdjacentElement('afterend',b)})},500);
