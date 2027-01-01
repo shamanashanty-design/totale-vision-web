@@ -1,0 +1,61 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Protéger cet ordinateur</title>
+<link rel="manifest" href="manifest-ordinateur.json"><link rel="icon" href="icon-192.png">
+<style>body{margin:0 auto;max-width:560px;padding:20px;background:#0b1020;color:#eef1fb;font:17px/1.5 sans-serif}input:not([type=checkbox]),button{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border-radius:10px;border:0;font-size:17px}button{background:#5b8cff;color:#fff;font-weight:700;cursor:pointer}.champ{position:relative}.champ input{padding:14px 52px;text-align:center;text-transform:uppercase}.champ button{position:absolute;right:4px;top:10px;width:44px;padding:8px 0;margin:0;background:none}#alarme{position:fixed;inset:0;z-index:9;background:#d50020;overflow:auto;padding:24px;text-align:center}[hidden]{display:none!important}a{color:#3dd6a3}</style></head><body>
+<h1><img src="icon-192.png" width="56" style="vertical-align:middle;border-radius:10px"> Protéger cet ordinateur</h1>
+<button id="inst" hidden>⬇️ Installer sur cet ordinateur</button>
+<div id="inscription"><p>En cas de perte ou de vol, vous pourrez le rechercher avec un code secret.</p>
+<input id="nom" placeholder="Votre nom et prénoms"><input id="tel" type="tel" placeholder="Votre téléphone">
+<label><input type="checkbox" id="accord"> Je suis le propriétaire de cet ordinateur et j’accepte que sa position soit suivie.</label>
+<button id="ok">Envoyer la demande de suivi</button></div>
+<div id="suivi" hidden><div id="noter" hidden style="background:#fff;color:#000;border-radius:10px;padding:14px;text-align:center">Notez ce code maintenant, il ne sera plus affiché :<h2 id="secret" style="letter-spacing:6px"></h2><button id="note">J’ai noté le code</button></div>
+<h3 id="etat">Connexion…</h3><p id="pos"></p>
+<p>Laissez cette application ouverte (elle peut être réduite). Pour la lancer au démarrage : ouvrez <b>chrome://apps</b> (ou <b>edge://apps</b>) et activez le lancement à l’ouverture de session.</p>
+<details><summary>Arrêter le suivi</summary><div class="champ"><input id="c1" maxlength="6" placeholder="CODE" autocomplete="off"></div><button id="fin">Arrêter et supprimer</button></details></div>
+<div id="alarme" hidden><h1>🔔 ORDINATEUR RECHERCHÉ</h1><p id="msg"></p><p>📞 07 48 93 56 86<br>📞 07 49 97 09 18<br>📞 05 74 53 36 36<br>📞 01 73 77 39 39</p><p id="moi"></p>
+<div class="champ"><input id="c2" maxlength="6" placeholder="CODE" autocomplete="off"></div><button id="stop">Arrêter l’alarme</button></div>
+<p><a href="./">← Accueil</a></p>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+firebase.initializeApp({apiKey:'AIzaSyAlk8erCtha79JYeTDZuvlPC5mD7tHcHSk',authDomain:'total-vision-27a49.firebaseapp.com',databaseURL:'https://total-vision-27a49-default-rtdb.firebaseio.com',projectId:'total-vision-27a49',appId:'1:453229316352:web:0ad239efe658db42f6cbe5'});
+var db=firebase.database(),uid,code=get('pc_code'),valide=false,dernier,lance=false,son,voix,batterie=null;
+firebase.auth().onAuthStateChanged(function(u){if(!u){firebase.auth().signInAnonymously().catch(function(){$('etat').textContent='Connexion Internet nécessaire.'});return}uid=u.uid;if(code)demarrer()});
+document.querySelectorAll('.champ').forEach(function(c){var i=c.querySelector('input'),b=document.createElement('button');b.type='button';b.textContent='🔒';c.appendChild(b);
+  b.onclick=function(){var m=i.style.webkitTextSecurity!=='disc';i.style.webkitTextSecurity=m?'disc':'none';b.textContent=m?'👁':'🔒'}});
+$('ok').onclick=function(){var nom=$('nom').value.trim(),tel=$('tel').value.trim();
+  if(!nom||!tel||!$('accord').checked)return alert('Remplissez le nom, le téléphone et cochez votre accord.');
+  if(!uid)return alert('Connexion en cours, réessayez dans un instant.');
+  var A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',c=Array.from(crypto.getRandomValues(new Uint32Array(6)),function(n){return A[n%A.length]}).join('');
+  db.ref('requests/'+uid).set({date:firebase.database.ServerValue.TIMESTAMP,name:'💻 Ordinateur – '+nom,phone:tel,contacts:tel,code:c,loc:true,ring:true,lock:true}).then(function(){
+    code=c;set('pc_code',c);set('pc_ts',Date.now());$('secret').textContent=c;$('noter').hidden=false;demarrer()}).catch(function(){alert('Envoi impossible. Vérifiez Internet.')})};
+$('note').onclick=function(){$('secret').textContent='';$('noter').hidden=true};
+function demarrer(){if(lance)return;lance=true;$('inscription').hidden=true;$('suivi').hidden=false;
+  db.ref('approvals/'+uid).on('value',function(s){valide=s.val()===true;$('etat').textContent=valide?'✅ Suivi actif':'⏳ En attente de validation par l’administrateur';envoyer()});
+  navigator.geolocation.watchPosition(function(p){var premier=!dernier;dernier=p.coords;if(premier)envoyer()},function(){$('pos').textContent='Autorisez la localisation pour cet ordinateur.'},{enableHighAccuracy:true});
+  setInterval(envoyer,30000);
+  if(navigator.getBattery)navigator.getBattery().then(function(b){var l=function(){batterie=Math.round(b.level*100)};l();b.onlevelchange=l});
+  db.ref('devices/'+code+'/alarm').on('value',function(s){var v=s.val();if(!v||!(v.ts>+get('pc_ts')))return;
+    if(v.command==='speak'&&v.message){set('pc_ts',v.ts);dire(v.message);alert(v.message)}else if(v.command==='ring'||v.command==='lock'){set('pc_ts',v.ts);set('pc_alarme','1');alarme()}});
+  if(get('pc_alarme'))alarme()}
+function envoyer(){if(!valide||!dernier)return;var d={owner:uid,lat:dernier.latitude,lng:dernier.longitude,acc:dernier.accuracy,ts:Date.now()};if(batterie!==null)d.battery=batterie;
+  db.ref('devices/'+code).update(d).then(function(){$('pos').textContent='Dernière position envoyée à '+new Date().toLocaleTimeString('fr-FR')+' (précision environ '+Math.round(d.acc)+' m)';
+    var p=(get('pc_pt')||'').split(',');if(Math.abs(p[0]-d.lat)<.0003&&Math.abs(p[1]-d.lng)<.0003)return;set('pc_pt',d.lat+','+d.lng);
+    var cles=JSON.parse(get('pc_hist')||'[]'),r=db.ref('devices/'+code+'/history').push({lat:d.lat,lng:d.lng,ts:d.ts});cles.push(r.key);while(cles.length>40)db.ref('devices/'+code+'/history/'+cles.shift()).remove();set('pc_hist',JSON.stringify(cles))})
+  .catch(function(){$('pos').textContent='Envoi impossible pour le moment.'})}
+function dire(t){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.volume=1;speechSynthesis.speak(u)}
+function alarme(){$('alarme').hidden=false;$('msg').textContent='Cet ordinateur est déclaré perdu ou volé. Son propriétaire le recherche. Merci d’appeler l’un de ces numéros.';
+  if(son)return;try{var x=new AudioContext(),o=x.createOscillator(),g=x.createGain(),h=false;o.type='square';g.gain.value=.6;o.connect(g);g.connect(x.destination);o.start();x.resume();
+    son={x:x,t:setInterval(function(){h=!h;o.frequency.value=h?1400:700},400)}}catch(e){son={t:0}}
+  voix=setInterval(function(){dire($('msg').textContent)},9000);dire($('msg').textContent)}
+document.addEventListener('click',function(){if(son&&son.x)son.x.resume()});
+function bon(i){var ok=$(i).value.trim().toUpperCase()===code;$(i).value='';if(!ok)alert('Code incorrect.');return ok}
+$('stop').onclick=function(){if(!bon('c2'))return;localStorage.removeItem('pc_alarme');if(son){clearInterval(son.t);if(son.x)son.x.close();son=null}clearInterval(voix);speechSynthesis.cancel();$('alarme').hidden=true};
+$('fin').onclick=function(){if(!bon('c1'))return;Promise.all([db.ref('requests/'+uid).remove(),db.ref('devices/'+code).remove()]).catch(function(){}).then(function(){['pc_code','pc_ts','pc_hist','pc_pt','pc_alarme'].forEach(function(k){localStorage.removeItem(k)});location.reload()})};
+var invite;addEventListener('beforeinstallprompt',function(e){e.preventDefault();invite=e;$('inst').hidden=false});
+$('inst').onclick=function(){invite.prompt();$('inst').hidden=true};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script></body></html>
