@@ -23,11 +23,17 @@ function lettre(t){var z=ouvrir(t[0]),is=t[2].split(',').map(n=>champ(z,n)),lieu
   el('button',z,'✍️ Rédiger').onclick=function(){r.textContent=texte()};
   el('button',z,'📲 Envoyer la lettre').onclick=function(){r.textContent=texte();send(r.textContent)};
   el('button',z,'🖨️ Imprimer la lettre').onclick=function(){r.textContent=texte();var p=document.getElementById('pp');p.textContent='';el('div',p,r.textContent).style.whiteSpace='pre-wrap';window.print()};z.appendChild(r)}
-var racine=document.getElementById('l'),aide=[['calc',C.map(t=>t[0]+'='+t[1]).join('|')],['coche',Object.keys(K).map(n=>n+'=ne rien oublier : '+n.toLowerCase()).join('|')],['lettre',L.map(t=>t[0]+'='+t[1]).join('|')],['liste',R.map(n=>n+'='+n.toLowerCase()).join('|')]];
+var aide=[['calc',C.map(t=>t[0]+'='+t[1]).join('|')],['coche',Object.keys(K).map(n=>n+'=ne rien oublier : '+n.toLowerCase()).join('|')],['lettre',L.map(t=>t[0]+'='+t[1]).join('|')],['liste',R.map(n=>n+'='+n.toLowerCase()).join('|')]];
 window.TVAIDE=aide;
-function section(nom,outils){el('h2',racine,nom);var g=el('div',racine);g.className='g';outils.forEach(o=>{el('button',g,o[0]).onclick=o[1]})}
-section('🧮 Calculs du quotidien',C.map(t=>[t[0],()=>calcul(t)]));
-section('✅ Listes à cocher',Object.keys(K).map(n=>[n,()=>liste(n,K[n])]));
-section('✉️ Lettres et attestations',L.map(t=>[t[0],()=>lettre(t)]));
-section('📒 Registres',R.map(n=>[n,()=>liste(n)]));
+/* Les outils entrent dans le catalogue : comptés, trouvés par la recherche, jamais effacés */
+var A={};
+function ajouter(cat,noms,ouvreurs){D[cat]=noms.map(function(n,i){var k='~'+Object.keys(A).length;A[k]=ouvreurs[i];return n+'='+k}).join('|')}
+ajouter('🧮 Calculs du quotidien',C.map(t=>t[0]),C.map(t=>()=>calcul(t)));
+ajouter('✅ Listes à cocher',Object.keys(K),Object.keys(K).map(n=>()=>liste(n,K[n])));
+ajouter('✉️ Lettres et attestations',L.map(t=>t[0]),L.map(t=>()=>lettre(t)));
+ajouter('📒 Registres',R,R.map(n=>()=>liste(n)));
+var avant=window.run;window.run=function(a){if(a.charAt(0)==='~')A[a]();else avant(a)};
+var total=Object.keys(D).reduce(function(n,k){return n+D[k].split('|').length},0);
+[].forEach.call(document.querySelectorAll('p'),function(p){if(/outils disponibles$/.test(p.textContent))p.textContent=total+' outils disponibles'});
+draw();
 })();
