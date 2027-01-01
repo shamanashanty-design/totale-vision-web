@@ -1,5 +1,5 @@
-(function(){var code=(new URLSearchParams(location.search).get('code')||'').toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){
-function ch(){var c=(prompt('Code secret du téléphone (6 caractères)')||'').trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){if(c)info('Code à 6 caractères.');return}history.replaceState(null,'','?code='+c);window.__go=1;var s=document.createElement('script');s.src='suivi.js?'+Date.now();document.body.appendChild(s);k.remove();if(z)z.remove()}
+(function(){var code=(window.tvCodeNew||new URLSearchParams(location.search).get('code')||'').toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){
+function ch(v){if(typeof v!=='string'){if(window.demanderCode){window.demanderCode(ch);return}v=prompt('Code secret')||''}var c=v.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){if(c)info('Code à 6 caractères.');return}window.tvCodeNew=window.tvCodeSearch=c;window.__go=1;var s=document.createElement('script');s.src='suivi.js?'+Date.now();document.body.appendChild(s);k.remove();if(z)z.remove()}
 var k=btn('tabs','📱 Rechercher',ch),z;k.className='on';$('tabs').insertBefore(k,$('tabs').firstChild);
 if(location.hash=='#rechercher'){z=document.createElement('button');z.textContent='🔎 Rechercher un téléphone';z.style.cssText='position:fixed;z-index:2001;left:10%;right:10%;top:52%;padding:22px;background:#dc2626';z.onclick=ch;document.body.appendChild(z)}
 return}

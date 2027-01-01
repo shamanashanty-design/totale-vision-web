@@ -71,10 +71,21 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   if(f){f.setAttribute('autocomplete','off');f.setAttribute('autocorrect','off');f.setAttribute('spellcheck','false');f.value='';
     window.addEventListener('pageshow',function(){f.value=''})}
 })();
-// Code visible à la frappe, cadenas pour le masquer
-setInterval(function(){['codeInput','ac'].forEach(function(id){
-  var f=document.getElementById(id);if(!f||f.dataset.oeil)return;f.dataset.oeil=1;
-  f.autocomplete='off';f.setAttribute('autocorrect','off');f.spellcheck=false;
-  var b=document.createElement('button');b.type='button';b.textContent='👁 Code visible';
-  b.onclick=function(){var m=f.style.webkitTextSecurity!=='disc';f.style.webkitTextSecurity=m?'disc':'none';b.textContent=m?'🔒 Code masqué':'👁 Code visible'};
-  f.insertAdjacentElement('afterend',b)})},500);
+// Code visible à la frappe, œil/cadenas sur la même ligne que le champ
+function tvOeil(f){var b=document.createElement('button');b.type='button';b.textContent='👁';b.title='Afficher ou masquer le code';
+  b.style.cssText='flex:0 0 56px;width:56px;margin:0;padding:0;font-size:22px';
+  b.onclick=function(){var m=f.style.webkitTextSecurity!=='disc';f.style.webkitTextSecurity=m?'disc':'none';b.textContent=m?'🔒':'👁'};return b}
+function tvLigne(f){var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:stretch';
+  f.parentNode.insertBefore(r,f);r.appendChild(f);r.appendChild(tvOeil(f));f.style.flex='1';f.style.minWidth='0';f.style.margin='0'}
+setInterval(function(){var f=document.getElementById('codeInput');if(!f||f.dataset.oeil)return;f.dataset.oeil=1;
+  f.autocomplete='off';f.setAttribute('autocorrect','off');f.spellcheck=false;tvLigne(f)},500);
+// Saisie du code sur la carte (remplace la petite fenêtre du navigateur)
+window.demanderCode=function(suite){
+  var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9500;background:#0b1020ee;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;color:#fff;text-align:center';
+  d.innerHTML='<b>Code secret du téléphone (6 caractères)</b><div><input maxlength="6" autocomplete="off" spellcheck="false" style="font-size:22px;text-align:center;text-transform:uppercase;padding:12px"></div><button style="padding:14px">OK</button><button style="padding:14px">Annuler</button>';
+  document.body.appendChild(d);
+  var f=d.querySelector('input'),b=d.querySelectorAll('button');tvLigne(f);
+  b[0].onclick=function(){var v=f.value;d.remove();suite(v)};
+  b[1].onclick=function(){d.remove()};
+  f.focus();
+};

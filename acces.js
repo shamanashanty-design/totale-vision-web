@@ -5,14 +5,31 @@ var m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-in
 document.body.appendChild(m);
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-var h=(location.hash.match(/c=([A-Za-z0-9]{6})/)||[])[1],code=(h||'').toUpperCase();try{localStorage.removeItem('tv_code')}catch(e){}if(h)history.replaceState(null,'',location.pathname);
-function screen(t){m.innerHTML='<h2>🔒 Réservé aux téléphones au suivi activé</h2><p>'+t+'</p><input id="ac" autocomplete="off" spellcheck="false" maxlength="6" placeholder="CODE DU TÉLÉPHONE" style="text-transform:uppercase;text-align:center;-webkit-text-security:disc"><button id="av">Vérifier</button><p><a href="./">← Retour</a></p>';
-document.getElementById('av').onclick=function(){code=document.getElementById('ac').value.trim().toUpperCase();check()}}
+function enc(s){return btoa(s.split('').reverse().join(''))}
+function dec(s){try{return atob(s).split('').reverse().join('')}catch(e){return ''}}
+var a0=(location.hash.match(/a=([A-Za-z0-9+\/=]+)/)||[])[1],c0=(location.hash.match(/c=([A-Za-z0-9]{6})/)||[])[1];
+var fromApp=!!(a0||c0),code=(a0?dec(a0):c0||dec(get('tv_k')||'')).toUpperCase();
+try{localStorage.removeItem('tv_code');localStorage.removeItem('tv_h')}catch(e){}
+if(fromApp)history.replaceState(null,'',location.pathname);
+function screen(t){
+  m.innerHTML='<h2>🔒 Réservé au suivi validé</h2><p>'+(t||'Faites la demande pour activer le suivi auprès de l’administrateur.')+'</p>'+
+    ['07 48 93 56 86','07 49 97 09 18','05 74 53 36 36','01 73 77 39 39'].map(function(n){return '<p><a style="color:#3dd6a3" href="tel:'+n.replace(/ /g,'')+'">📞 '+n+'</a></p>'}).join('')+
+    '<div id="zone"></div><p><a style="color:#9aa4c7" href="./">← Retour</a></p>';
+  if(fromApp)return;
+  var z=document.getElementById('zone');
+  z.innerHTML='<button id="deja">Mon suivi est déjà validé</button>';
+  document.getElementById('deja').onclick=function(){
+    z.innerHTML='<div style="display:flex;gap:8px;max-width:360px;margin:0 auto 10px"><input id="ac" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" style="flex:1;min-width:0;margin:0;text-transform:uppercase;text-align:center;font-size:20px"><button id="oe" type="button" style="flex:0 0 56px;width:56px;margin:0;padding:0;font-size:22px">👁</button></div><button id="av">Activer cet appareil</button>';
+    var f=document.getElementById('ac'),o=document.getElementById('oe');
+    o.onclick=function(){var h=f.style.webkitTextSecurity!='disc';f.style.webkitTextSecurity=h?'disc':'none';o.textContent=h?'🔒':'👁'};
+    document.getElementById('av').onclick=function(){code=f.value.trim().toUpperCase();check()};
+  };
+}
 function open_(){m.remove();extras()}
 function load(src){return new Promise(function(ok,ko){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 var B='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 function check(){
-if(!/^[A-Z0-9]{6}$/.test(code)){screen('Saisissez le code à 6 caractères de votre téléphone.');return}
+if(!/^[A-Z0-9]{6}$/.test(code)){screen();return}
 m.innerHTML='<p>Vérification…</p>';
 var ready=window.firebase?Promise.resolve():load(B+'app-compat.js').then(function(){return load(B+'auth-compat.js')}).then(function(){return load(B+'database-compat.js')});
 ready.then(function(){if(!firebase.apps.length)firebase.initializeApp(CFG);return firebase.auth().signInAnonymously()}).then(function(c){
@@ -21,10 +38,10 @@ return Promise.all([db.ref('actifs/'+code).get(),db.ref('devices/'+code).get()])
 if(r[0].val()!==true||!r[1].exists())throw 'off';
 var a=db.ref('acces/'+code);
 return a.get().then(function(s){if(!s.exists())return a.set(uid);if(s.val()!==uid)throw 'autre'})})
-}).then(function(){set('tv_h',btoa(code).split('').reverse().join(''));set('tv_ok',Date.now());open_()}).catch(function(e){
-if(!navigator.onLine&&btoa(code).split('').reverse().join('')===get('tv_h')&&Date.now()-get('tv_ok')<6048e5){open_();return}
+}).then(function(){set('tv_k',enc(code));set('tv_ok',Date.now());open_()}).catch(function(e){
+if(!navigator.onLine&&enc(code)===get('tv_k')&&Date.now()-get('tv_ok')<6048e5){open_();return}
 if(e==='off'||e==='autre')set('tv_ok',0);
-screen(e==='off'?'Suivi non activé pour ce code. Contactez l’agence.':e==='autre'||(e&&e.code==='PERMISSION_DENIED')?'Accès refusé : ce code est déjà lié à un autre téléphone. L’agence peut le réinitialiser.':'Connexion impossible. Réessayez.')})}
+screen(e==='off'?'':e==='autre'||(e&&e.code==='PERMISSION_DENIED')?'Ce suivi est lié à un autre appareil. L’administrateur peut le réinitialiser.':'Connexion impossible. Réessayez.')})}
 function extras(){
 var q=document.getElementById('q');if(!q)return;
 var box=document.createElement('div');q.parentNode.insertBefore(box,q);
@@ -39,6 +56,6 @@ var v=w.querySelector('video'),d=new BarcodeDetector({formats:['qr_code']});v.sr
 var t=setInterval(function(){d.detect(v).then(function(r){if(!r.length||!w.parentNode)return;var x=r[0].rawValue;stop();if(/^https?:/i.test(x)){if(confirm('Ouvrir '+x+' ?'))location.href=x}else alert(x)}).catch(function(){})},500);
 function stop(){clearInterval(t);st.getTracks().forEach(function(k){k.stop()});w.remove()}
 w.querySelector('button').onclick=stop}).catch(function(){alert('Caméra refusée.')})}
-if(h)history.replaceState(null,'',location.pathname);
 check();
 })();
+
