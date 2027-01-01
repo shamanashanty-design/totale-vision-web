@@ -37,9 +37,9 @@ function ajouter(o){var t=courant||(o.querySelector('h2')||{}).textContent||'Out
   if(k&&C[k]==='doc')return;
   var s=el('details',o,'flex-shrink:0;border:1px solid #445;border-radius:10px;padding:8px');el('summary',s,'font-weight:bold;padding:6px','📝 Notes et photos');
   var n=el('textarea',s,'width:100%;box-sizing:border-box');n.placeholder='Vos notes et détails';
-  var f=el('input',s,'display:none');f.type='file';f.accept='image/*';f.multiple=true;var vues=el('div',null,'display:flex;flex-wrap:wrap;gap:6px'),photos=[];
-  f.onchange=function(){[].forEach.call(f.files,function(x){photos.push(x);el('img',vues,'width:80px;height:80px;object-fit:cover;border-radius:6px').src=URL.createObjectURL(x)});f.value=''};
-  el('button',s,'width:100%','📷 Ajouter des photos ou pièces').onclick=function(){f.click()};s.appendChild(vues);
+  var vues=el('div',null,'display:flex;flex-wrap:wrap;gap:6px'),photos=[];
+  el('button',s,'width:100%','📷 Ajouter photos ou documents').onclick=function(){window.TVChoisir(function(fs){fs.forEach(function(x){photos.push(x);
+    if(/^image\//.test(x.type))el('img',vues,'width:80px;height:80px;object-fit:cover;border-radius:6px').src=URL.createObjectURL(x);else el('div',vues,'','📄 '+x.name)})})};s.appendChild(vues);
   el('button',s,'width:100%','📤 Partager notes et photos').onclick=function(){var d={title:t,text:n.value};if(photos.length)d.files=photos;
     if(!navigator.share||(d.files&&!navigator.canShare(d)))return alert('Partage non disponible sur cet appareil.');navigator.share(d).catch(function(){})};
 }

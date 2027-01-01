@@ -32,6 +32,14 @@ var COMMUN={'Votre entreprise':'Adresse complète,E-mail,Site web,RCCM,N° compt
 var COMMERCE=['Facture et commande','TVA (%),Remise,Acompte versé,Reste à payer,Conditions de règlement,Délai de livraison,Garantie'];
 var EMPLOI=['Emploi','Type de contrat,Poste et qualification,Lieu de travail,Horaires,Période d’essai,Salaire de base,Primes et avantages,N° CNPS,Personne à prévenir'];
 function lire(f,suite){var i=new Image(),u=URL.createObjectURL(f);i.onload=function(){var k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);suite(c.toDataURL('image/jpeg',.85))};i.onerror=function(){alert('Image illisible : '+f.name)};i.src=u}
+/* Appareil photo, galerie ou fichiers, au choix */
+function choisir(suite){var d=plein();d.style.justifyContent='center';el('b',d,'text-align:center;font-size:18px','Ajouter depuis');
+  [['📷 Appareil photo','image/*','environment'],['🖼️ Galerie','image/*'],['📁 Fichiers du téléphone','']].forEach(function(m){
+    var i=el('input',d,'display:none');i.type='file';i.accept=m[1];if(m[2])i.setAttribute('capture',m[2]);else i.multiple=true;
+    i.onchange=function(){var fs=[].slice.call(i.files);d.remove();suite(fs)};
+    btn(d,m[0],function(){i.click()},'padding:18px;font-size:18px')});
+  btn(d,'Annuler',function(){d.remove()},'padding:14px')}
+window.TVChoisir=choisir;
 function enrichir(){
   var o=document.getElementById('o');if(!o)return;
   o.querySelectorAll('textarea:not([data-plus])').forEach(function(t){t.dataset.plus=1;t.style.minHeight='160px';t.style.flexShrink='0';
@@ -47,11 +55,10 @@ function enrichir(){
     g[1].split(',').forEach(function(n){var i=el('input',s,'width:100%;box-sizing:border-box;margin-top:6px');i.placeholder=n;champs.push([g[0],i])})});
   var photos=[],s=el('details',zone,'border:1px solid #445;border-radius:10px;padding:8px');el('summary',s,'font-weight:bold;padding:6px','📷 Photos et pièces jointes');
   var vues=el('div',null,'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px');
-  function montrer(){vues.innerHTML='';photos.forEach(function(p,n){var v=el('div',vues,'width:90px;text-align:center;font-size:12px');el('img',v,'width:90px;height:90px;object-fit:cover;border-radius:6px').src=p.url;el('div',v,'',p.type);btn(v,'✕',function(){photos.splice(n,1);montrer()},'width:100%;padding:4px;min-height:0')})}
-  [['🪪 Photo d’identité','Photo d’identité'],['🧍 Photo entière','Photo entière'],['📎 Autres documents (photos)','Pièce jointe']].forEach(function(t){
-    var i=el('input',s,'display:none');i.type='file';i.accept='image/*';i.multiple=true;
-    i.onchange=function(){[].forEach.call(i.files,function(f){lire(f,function(url){photos.push({type:t[1],url:url,nom:f.name});montrer()})});i.value=''};
-    btn(s,t[0],function(){i.click()},'width:100%;margin-top:6px')});
+  function montrer(){vues.innerHTML='';photos.forEach(function(p,n){var v=el('div',vues,'width:90px;text-align:center;font-size:12px');if(p.url)el('img',v,'width:90px;height:90px;object-fit:cover;border-radius:6px').src=p.url;else el('div',v,'height:90px;overflow:hidden;word-break:break-all;border:1px solid #445;border-radius:6px','📄 '+p.nom);el('div',v,'',p.type);btn(v,'✕',function(){photos.splice(n,1);montrer()},'width:100%;padding:4px;min-height:0')})}
+  [['🪪 Photo d’identité','Photo d’identité'],['🧍 Photo entière','Photo entière'],['📎 Autres documents','Pièce jointe']].forEach(function(t){
+    btn(s,t[0],function(){choisir(function(fs){fs.forEach(function(f){
+      if(/^image\//.test(f.type))lire(f,function(url){photos.push({type:t[1],url:url,nom:f.name});montrer()});else{photos.push({type:t[1],file:f,nom:f.name});montrer()}})})},'width:100%;margin-top:6px')});
   s.appendChild(vues);
   go.parentNode.insertBefore(zone,go);
   /* ajoute les champs et les photos au document créé */
@@ -60,16 +67,16 @@ function enrichir(){
     li.value=lignes.concat(avant).join('\n');try{action()}finally{li.value=avant}}
   var creer=go.onclick,envoyer=wa.onclick;
   go.onclick=function(){var p=window.print;window.print=function(){window.print=p;
-      var pp=document.getElementById('pp');photos.forEach(function(f){var w=f.type==='Photo d’identité'?'35mm':f.type==='Photo entière'?'80mm':'100%';
+      var pp=document.getElementById('pp');photos.forEach(function(f){if(!f.url){var l=document.createElement('p');l.textContent='Pièce jointe à part : '+f.nom;pp.appendChild(l);return}var w=f.type==='Photo d’identité'?'35mm':f.type==='Photo entière'?'80mm':'100%';
         pp.insertAdjacentHTML('beforeend','<div style="display:inline-block;width:'+w+';margin:4mm;vertical-align:top;page-break-inside:avoid"><img style="width:100%" src="'+f.url+'"><div>'+f.type+'</div></div>')});
       setTimeout(function(){p.call(window)},300)};
     avec(creer)};
   wa.onclick=function(){avec(envoyer)};
-  btn(s,'📤 Partager les photos',function(){
+  btn(s,'📤 Partager les photos et fichiers',function(){
     if(!photos.length)return alert('Ajoutez d’abord une photo.');
-    Promise.all(photos.map(function(p,n){return fetch(p.url).then(function(r){return r.blob()}).then(function(b){return new File([b],p.type.replace(/\W+/g,'-')+'-'+(n+1)+'.jpg',{type:'image/jpeg'})})}))
+    Promise.all(photos.map(function(p,n){return p.file?Promise.resolve(p.file):fetch(p.url).then(function(r){return r.blob()}).then(function(b){return new File([b],p.type.replace(/\W+/g,'-')+'-'+(n+1)+'.jpg',{type:'image/jpeg'})})}))
       .then(function(files){if(!navigator.canShare||!navigator.canShare({files:files}))throw 0;return navigator.share({files:files,title:titre})})
-      .catch(function(e){if(!e||e.name!=='AbortError')alert('Partage des photos impossible sur cet appareil : utilisez le PDF.')})},'width:100%;margin-top:6px');
+      .catch(function(e){if(!e||e.name!=='AbortError')alert('Partage impossible pour ces fichiers sur cet appareil. Envoyez-les depuis vos fichiers.')})},'width:100%;margin-top:6px');
 }
 var ancien=window.box;
 if(ancien)window.box=function(h){ancien(h);setTimeout(enrichir,0)};
