@@ -72,11 +72,13 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
     window.addEventListener('pageshow',function(){f.value=''})}
 })();
 // Code visible à la frappe, œil/cadenas sur la même ligne que le champ
-function tvOeil(f){var b=document.createElement('button');b.type='button';b.textContent='👁';b.title='Afficher ou masquer le code';
-  b.style.cssText='flex:0 0 56px;width:56px;margin:0;padding:0;font-size:22px';
-  b.onclick=function(){var m=f.style.webkitTextSecurity!=='disc';f.style.webkitTextSecurity=m?'disc':'none';b.textContent=m?'🔒':'👁'};return b}
-function tvLigne(f){var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:stretch';
-  f.parentNode.insertBefore(r,f);r.appendChild(f);r.appendChild(tvOeil(f));f.style.flex='1';f.style.minWidth='0';f.style.margin='0'}
+function tvLigne(f){var r=document.createElement('div');r.style.cssText='position:relative;width:100%;margin:4px 0';
+  f.parentNode.insertBefore(r,f);r.appendChild(f);
+  f.style.width='100%';f.style.boxSizing='border-box';f.style.margin='0';f.style.paddingLeft=f.style.paddingRight='52px';
+  var b=document.createElement('button');b.type='button';b.textContent='🔒';b.title='Afficher ou masquer le code';
+  b.style.cssText='position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:22px';
+  b.onclick=function(){var m=f.style.webkitTextSecurity!=='disc';f.style.webkitTextSecurity=m?'disc':'none';b.textContent=m?'👁':'🔒'};
+  r.appendChild(b)}
 setInterval(function(){var f=document.getElementById('codeInput');if(!f||f.dataset.oeil)return;f.dataset.oeil=1;
   f.autocomplete='off';f.setAttribute('autocorrect','off');f.spellcheck=false;tvLigne(f)},500);
 // Saisie du code sur la carte (remplace la petite fenêtre du navigateur)

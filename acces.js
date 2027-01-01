@@ -19,9 +19,9 @@ function screen(t){
   var z=document.getElementById('zone');
   z.innerHTML='<button id="deja">Mon suivi est déjà validé</button>';
   document.getElementById('deja').onclick=function(){
-    z.innerHTML='<div style="display:flex;gap:8px;max-width:360px;margin:0 auto 10px"><input id="ac" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" style="flex:1;min-width:0;margin:0;text-transform:uppercase;text-align:center;font-size:20px"><button id="oe" type="button" style="flex:0 0 56px;width:56px;margin:0;padding:0;font-size:22px">👁</button></div><button id="av">Activer cet appareil</button>';
+    z.innerHTML='<div style="position:relative;max-width:360px;margin:0 auto 10px"><input id="ac" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" style="width:100%;box-sizing:border-box;margin:0;padding-left:52px;padding-right:52px;text-transform:uppercase;text-align:center;font-size:20px"><button id="oe" type="button" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:22px">🔒</button></div><button id="av">Activer cet appareil</button>';
     var f=document.getElementById('ac'),o=document.getElementById('oe');
-    o.onclick=function(){var h=f.style.webkitTextSecurity!='disc';f.style.webkitTextSecurity=h?'disc':'none';o.textContent=h?'🔒':'👁'};
+    o.onclick=function(){var h=f.style.webkitTextSecurity!='disc';f.style.webkitTextSecurity=h?'disc':'none';o.textContent=h?'👁':'🔒'};
     document.getElementById('av').onclick=function(){code=f.value.trim().toUpperCase();check()};
   };
 }
